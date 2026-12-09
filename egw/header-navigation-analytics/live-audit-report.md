@@ -120,6 +120,26 @@ These go beyond the spreadsheet. They're based on GA4's recommended events (whic
 4. **Custom dimension budget.** The header schema adds about 15 event-scoped parameters (menu, group, label, link_url, brand, source, state, from_label, icon, auth_state, term_length, result_type, store_id, result, nav_layout). That fits inside GA4 standard's 50 event-scoped custom dimensions, but footer and scheduler work will draw on the same budget, so reuse names across features.
 5. **Consent.** Nav events are analytics-only; fire them under the OneTrust performance/analytics group, the same as the GA4 config. No ad pixels need these events, except Bing if media still uses "Main Nav" goals (check before retiring).
 
+### 4.4 How far the proposal is from the original sheet
+
+The sheet has 25 events: 16 header and mobile-nav events and 9 footer events. All 25 names are kept except one rename, nothing is removed, and 4 header events are added. The full list is on the **Deviation from Sheet** tab of the spreadsheet.
+
+| Change | Count | Events |
+|---|---|---|
+| Unchanged apart from the common parameters | 6 | `nav_menu_open`, `nav_mobile_level_open`, `nav_mobile_back`, `nav_search_open`, `nav_nearest_store_click`, `nav_location_permission` |
+| Event-specific parameters changed | 9 | `nav_logo_click`, `nav_primary_click`, `nav_menu_cta_click`, `nav_promo_click` (+ `link_url`); `nav_menu_link_click` (`destination` becomes `link_url`); `nav_brand_click` (`brand` becomes `product_brand`); `nav_utility_click` (adds `favorites`); `nav_search_submit` (+ `result_type`); `nav_nearest_store_view` (+ `store_id`) |
+| Renamed | 1 | `nav_mobile_menu_click` becomes `nav_mobile_menu_toggle`, the name in story AC6 |
+| Added | 4 | `nav_mobile_group_toggle`, `nav_search_suggestion_click`, `nav_store_search_submit`, `nav_promo_bar_click` |
+| Removed | 0 | |
+| Footer, not reworked yet | 9 | Names unchanged; the common-parameter changes apply when the footer is specified |
+
+**Common parameters on every event:**
+- `device` is replaced by `nav_layout`.
+- `brand` and `page_type` are added, as the NV standard requires.
+- `nav_area` and `auth_state` are added.
+
+**Proposed but not yet in the spec:** S11 to S17 (section 4.2) would add `view_promotion`, `select_promotion`, `footer_view`, `view_cart`, `login`, `sign_up`, `footer_social_click`, `privacy_center_open` and user properties, once they are approved.
+
 ## 5. What needs to be done in Tag Management (GTM-MXQ3M2)
 
 | # | Action | Detail |
