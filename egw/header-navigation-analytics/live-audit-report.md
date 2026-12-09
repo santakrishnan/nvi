@@ -98,7 +98,21 @@ Each change below is a recommendation, not a requirement. The "If kept as is" co
 | S9 | Add standard parameters **`nav_area`, `page_type`, `auth_state`** to every nav event | Lets every event be filtered by where it happened (header, mega-menu, mobile drawer), on which page type and by signed-in state without joins, which is how baselines are usually cut. | Possible, but each analysis needs extra joins with page_view data. |
 | S10 | Use **`link_url`** (path plus query) instead of `destination` | Matches the name GA4 enhanced measurement already uses for link clicks, so one custom dimension covers both. Dropping the domain and tracking parameters keeps values short and avoids leaking IDs. | Works, but adds a second dimension that means the same thing. |
 
-### 4.2 Other best-practice points
+### 4.2 Other tags to add, compared with industry practice
+
+These go beyond the spreadsheet. They're based on GA4's recommended events (which feed built-in reports) and on what retail sites usually measure in a header and footer. They're listed by value; S11 to S13 are the ones we'd add to this story.
+
+| # | Add | Why | Where |
+|---|---|---|---|
+| S11 | **`view_promotion` and `select_promotion`** for the mega-menu promo tiles and the top promo bar, with `promotion_id`, `promotion_name`, `creative_name`, `creative_slot` (for example `mega_menu_glasses`, `promo_bar_2`) | These are GA4's recommended ecommerce events, so promotion clicks, impressions and click-through rate appear in GA4's built-in promotion reports and flow to Google Ads. `nav_promo_click` alone has no impressions, so you can't compute click-through rate. Send `select_promotion` alongside `nav_promo_click` / `nav_promo_bar_click`, or instead of them. | Code (impression once per menu open / slide shown) + GTM (GA4 ecommerce tag) |
+| S12 | **`footer_view`**, once per page, when the footer scrolls into view | Gives the denominator for footer click-through rate. Without it a footer link "doing badly" may just mean few people scroll that far. GA4's 90% `scroll` event is only a rough proxy. | Code (IntersectionObserver) or GTM Element Visibility trigger on `footer` |
+| S13 | **`view_cart`** when the cart icon opens the mini-cart drawer, with `items` and `value` | Recommended GA4 event; the cart icon is the main commerce entry in the header and today only a generic click is seen. | Code (`commerce-mini-cart` block) |
+| S14 | **`login` and `sign_up`** (recommended events, with `method`) on success | Completes the AC8 funnel: account icon, then a successful sign-in. The current container only has form-submit and URL-based tags (`sign_in_attempt`, `create_account`). | Code or Commerce confirmation push |
+| S15 | **`footer_social_click`** (`network`) and **`privacy_center_open`** | The sheet's `footer_link_click` sections don't cover the social icons or the "Privacy Center" link, which opens the OneTrust panel (`href="#"`) and is not a normal link. Privacy-center opens are worth counting for the privacy team. | Code |
+| S16 | **Decision on GA4 site search** (`view_search_results` with `search_term`) | GA4's site-search reports need `search_term`. AC9 keeps the term out of nav events, which is right, but it means EGW has no search-term reporting at all. If Legal allows, send the term only on `view_search_results`, with a redaction step for emails and long numbers; otherwise accept that gap. | Decision first, then GTM |
+| S17 | **User properties** `auth_state` and `preferred_store` | User-scoped values let every report be split by signed-in customers and home store without adding parameters to each event. | GTM (Google tag config settings) from the C2 page-context push |
+
+### 4.3 Other best-practice points
 
 1. **Search privacy end to end.** AC9 keeps the term out of the event, but today the term still reaches GA4 through `page_location` and the `query_parameters` parameter on the results page (verified with `q=tortoise`). Redact `q` in GTM (G6), or send search terms only to an approved, consented destination.
 2. **Once-per-open rules in code, not GTM.** AC1 and AC10 say "once"; guard them in the component state so hover-intent or re-renders cannot double count.
@@ -119,8 +133,8 @@ Each change below is a recommendation, not a requirement. The "If kept as is" co
 | G7 | **Fix page context** | `page_view.store_number` and every trigger on `{{DL - pageType}}` (`campaign_click`, `prodstory_click`, `plp_click`, part of `pdp_click`) read keys the EDS site no longer pushes. Either read them from the code push in C2, or add a variable that reads `adobeDataLayer` page context. |
 | G8 | **Clean up listeners** | Version 382 installs 14 link-click and about 40 click listeners on every page, mostly tied to old markup. Remove the ones whose tags are retired. |
 | G9 | **Data centralizer** | Add the centralizer tag (or sGTM client) to the same `^nav_` trigger so the backend gets identical events, as in the tag strategy plan. |
-| G11 | **Baseline now (optional quick win)** | Add AB's generic `link_click` (`click_text`, `click_url`) plus a `link_area` variable (header / footer) to EGW so a pre-redesign baseline starts collecting before the code work ships (see section 7). |
 | G10 | **QA** | GTM Preview + GA4 DebugView using the test cases in [datalayer-spec.md](./datalayer-spec.md); publish only after every AC passes on desktop and mobile. |
+| G11 | **Baseline now (optional quick win)** | Add AB's generic `link_click` (`click_text`, `click_url`) plus a `link_area` variable (header / footer) to EGW so a pre-redesign baseline starts collecting before the code work ships (see section 7). Build steps: [gtm-setup-guide.md](./gtm-setup-guide.md), Part B. |
 
 ## 6. What needs to be done in code (EDS header blocks on Adobe Commerce)
 
