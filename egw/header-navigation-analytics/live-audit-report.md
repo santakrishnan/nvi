@@ -79,24 +79,30 @@ Page load (home and category page): `page_view` fires from GTM with `path`, `cle
 
 What is good: one `nav_` prefix, snake_case, parameters instead of dozens of event names, and an explicit no-PII rule for search.
 
-Recommended changes before build:
+### 4.1 Recommended schema changes and why
 
-1. **Fix the name mismatch.** Use `nav_mobile_menu_toggle` everywhere (story AC6), not `nav_mobile_menu_click`.
-2. **Rename `device` to `nav_layout`** (`desktop` / `mobile`). GA4 already records device category; what analysts need is which header layout was rendered, which can differ from the device (for example a tablet in landscape gets the desktop menu).
-3. **Separate the key from the text.** Send `label` as a stable snake_case key (`cat_eye`, `schedule_exam`) and, optionally, `link_text` as the visible text. Copy changes then don't break reports, which matters because AC5 says "Schedule Exam" and the live button says "Book Exam".
-4. **Standard parameters on every nav event:** `nav_layout`, `nav_area` (`header`, `mega_menu`, `mobile_drawer`, `footer`), `page_type`, `auth_state`. These make every event filterable without joins.
-5. **Destination as `link_url`** (path plus query, never the full URL with tracking parameters), so it lines up with GA4's enhanced-measurement naming.
-6. **Search privacy end to end.** AC9 keeps the term out of the event, but today the term still reaches GA4 through `page_location` and the `query_parameters` parameter on the results page, and through `search_query` on `site_search`. Redact `q` in GTM, or send search terms only to an approved, consented destination.
-7. **Add the events the spec misses:**
-   - `nav_search_suggestion_click` (Live Search popover suggestions and "View All Results"), with `position` and `result_type`.
-   - `nav_search_submit` needs `result_type` = `redirect` / `results_page`, because keyword matches skip the results page.
-   - `nav_store_search_submit`: rename the existing `storeLocatorSubmit` push to the new schema (keep the old one until GTM is switched over).
-   - `nav_promo_bar_click` for the top carousel, plus `nav_promo_bar_navigate` if the prev/next arrows matter.
-   - `nav_mobile_group_toggle` for the level 2 accordions (Shape, Type, Top Brands).
-8. **Once-per-open rules in code, not GTM.** AC1 and AC10 say "once"; guard them in the component state so hover-intent or re-renders cannot double count.
-9. **Clear previous values.** GTM's data model merges pushes, so a `group` from one click can leak into the next. Push the whole `nav` object every time (see the spec).
-10. **Custom dimension budget.** The header schema adds about 15 event-scoped parameters (menu, group, label, link_url, brand, source, state, from_label, icon, auth_state, term_length, result_type, store_id, result, nav_layout). That fits inside GA4 standard's 50 event-scoped custom dimensions, but footer and scheduler work will draw on the same budget, so reuse names across features.
-11. **Consent.** Nav events are analytics-only; fire them under the OneTrust performance/analytics group, the same as the GA4 config. No ad pixels need these events, except Bing if media still uses "Main Nav" goals (check before retiring).
+Each change below is a recommendation, not a requirement. The "If kept as is" column says what it costs to leave the sheet unchanged.
+
+| # | Change | Why we recommend it | If kept as is |
+|---|---|---|---|
+| S1 | Use **`nav_mobile_menu_toggle`** everywhere (sheet says `nav_mobile_menu_click`) | The story (AC6) and the sheet disagree, and developers and GTM must use exactly one name; a mismatch means the event fires but no tag listens. "Toggle" also describes the action better: one event with `state = open / close`, not a "click". | Pick either name, but change the story or the sheet so both say the same thing before build. |
+| S2 | Rename parameter **`device` to `nav_layout`** (`desktop` / `mobile`) | **1. It clashes with GA4's built-in device fields.** GA4 fills in Device category itself from the user agent. A custom `device` sits next to it in reports and in the BigQuery export, analysts mix the two up, and the two can disagree. **2. The value describes the layout, not the device.** The header picks its desktop or mobile menu by screen width: a narrow desktop window gets the mobile menu and a tablet in landscape gets the desktop menu. So "mobile" really means "the mobile menu was used", and `nav_layout` says exactly that. The `nav_` prefix also groups it with the other navigation parameters. | Acceptable if the spec defines `device` as "header layout rendered (breakpoint), not device type" and the GA4 custom dimension is named to match, for example "Nav layout". Use the same name on AB so the brands stay comparable. |
+| S3 | Send **stable snake_case keys** for `label`, `menu`, `group`, `brand` (for example `cat_eye`, `schedule_exam`); optional `link_text` for the visible text | Visible text changes with copy edits, A/B tests and translation. The story already shows this: AC5 says "Schedule Exam" but the live button says "Book Exam". With text as the key, every copy change splits one row in reports into two and breaks saved filters, audiences and the centralizer's mappings. Keys from `data-nav-*` attributes stay the same when the words change. | Reports will need manual regrouping after every copy change, and AC5's expected value (`schedule_exam`) will not match what the page sends. |
+| S4 | Add **`nav_search_suggestion_click`** | The live search box shows suggestions and a "View All Results" link (Adobe Live Search). Clicks there bypass the submit, so `nav_search_open` would be followed by nothing and search would look abandoned when it actually worked. | Search success is undercounted, and the redesign's search cannot be compared fairly with the baseline. |
+| S5 | Add **`result_type`** to `nav_search_submit` | Keyword matches in `searchpages.json` (for example "aviator") redirect straight to a category page and never load the results page. Without `result_type` you cannot tell redirect searches from results-page searches. | Search-to-results reporting mixes two different journeys. |
+| S6 | Add **`nav_mobile_group_toggle`** | The mobile level 2 screens (Shape, Type, Top Brands) are accordions. Knowing which groups people open is the main signal for how the mobile menu is used, and it sits between `nav_mobile_level_open` and a link click. | You see that people opened Glasses and then clicked a link, but not which groups they browsed or ignored. |
+| S7 | Add **`nav_promo_bar_click`** | The top carousel ("Free Shipping ...", "30 Day Return Policy") is part of the header and links to pages, but the sheet doesn't cover it. Every header link needs an event so the baseline is complete. | Promo bar traffic shows up only as unexplained page views. |
+| S8 | Rename the existing **`storeLocatorSubmit`** push to **`nav_store_search_submit`** | It already fires today, but under a name outside the `nav_` schema, so the single `^nav_` trigger in G2 would not pick it up. Keep the old push during the switch-over so current reports don't break. | It needs its own GTM trigger and stays outside the schema. |
+| S9 | Add standard parameters **`nav_area`, `page_type`, `auth_state`** to every nav event | Lets every event be filtered by where it happened (header, mega-menu, mobile drawer), on which page type and by signed-in state without joins, which is how baselines are usually cut. | Possible, but each analysis needs extra joins with page_view data. |
+| S10 | Use **`link_url`** (path plus query) instead of `destination` | Matches the name GA4 enhanced measurement already uses for link clicks, so one custom dimension covers both. Dropping the domain and tracking parameters keeps values short and avoids leaking IDs. | Works, but adds a second dimension that means the same thing. |
+
+### 4.2 Other best-practice points
+
+1. **Search privacy end to end.** AC9 keeps the term out of the event, but today the term still reaches GA4 through `page_location` and the `query_parameters` parameter on the results page, and through `search_query` on `site_search`. Redact `q` in GTM (G6), or send search terms only to an approved, consented destination.
+2. **Once-per-open rules in code, not GTM.** AC1 and AC10 say "once"; guard them in the component state so hover-intent or re-renders cannot double count.
+3. **Clear previous values.** GTM's data model merges pushes, so a `group` from one click can leak into the next. Push the whole `nav` object every time (see the spec).
+4. **Custom dimension budget.** The header schema adds about 15 event-scoped parameters (menu, group, label, link_url, brand, source, state, from_label, icon, auth_state, term_length, result_type, store_id, result, nav_layout). That fits inside GA4 standard's 50 event-scoped custom dimensions, but footer and scheduler work will draw on the same budget, so reuse names across features.
+5. **Consent.** Nav events are analytics-only; fire them under the OneTrust performance/analytics group, the same as the GA4 config. No ad pixels need these events, except Bing if media still uses "Main Nav" goals (check before retiring).
 
 ## 5. What needs to be done in Tag Management (GTM-MXQ3M2)
 

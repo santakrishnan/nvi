@@ -2,6 +2,8 @@
 
 This is the contract between the storefront code (EDS header blocks on Adobe Commerce) and GTM `GTM-MXQ3M2`. Code pushes these events; GTM routes them to GA4, the NV data centralizer and any media tag. Nothing in GTM should scrape the header DOM.
 
+This contract already includes the recommended schema changes (S1 to S10). The reason for each one is in [live-audit-report.md, section 4.1](./live-audit-report.md#41-recommended-schema-changes-and-why).
+
 ## 1. Helper
 
 ```js
