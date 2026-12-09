@@ -22,13 +22,15 @@ The container has three older header tags, and none of them works on the current
 |---|---|
 | `main_nav_click` (GA4) + Bing "Main Nav" | Trigger CSS selector `li.yCmsComponent.nav__link--secondary a` matches **0 elements** on the live page (it comes from the old SAP Hybris markup). |
 | `find_a_store_click`, `find_a_store` (GA4) + Bing "Find a Store" | Trigger waits for links to `/store-locations`; the live header links to `/location/search/`. **0 matching links.** |
-| `site_search` (GA4) | Fires only when a `/catalogsearch/result/` page loads, and sends the full query string (`search_query = {{Page Query}}`), so the search term goes to GA4. That conflicts with AC9. Terms matched in `searchpages.json` (for example "aviator") redirect straight to a category page, so no search event fires at all. |
+| `site_search` (GA4) | Fires only when a `/catalogsearch/result/` page loads. On that page the search term reaches GA4 in `page_location` and in `page_view`'s `query_parameters` (verified: `q=tortoise`), which conflicts with AC9. The tag is also configured with `search_query = {{Page Query}}`, but no `search_query` value was seen in the live hit. Terms matched in `searchpages.json` (for example "aviator") redirect straight to a category page, so no search event fires at all. |
 
 The only header interaction that reaches GA4 today is the Find a Store dropdown's search button, because `header.js` already pushes `storeLocatorSubmit`. GTM maps it to `find_a_store_submit`, `find_a_store` and a Bing event.
 
 Because the EDS header has no stable IDs, classes or data attributes (links have empty `class`, the hamburger is a `<p>`, and menu triggers are `<div>`s), any GTM-only DOM scraping would break as easily as the three tags above. **The recommended approach is for the header code to push named events to `dataLayer`, and for GTM to own the routing to GA4, the data centralizer and media.**
 
 ## 2. What we tested and what fired
+
+**Screenshots of every step, with an on-page log of the data layer events and GA4 hits, are in [evidence/](./evidence/README.md).**
 
 Desktop: we opened menus with real clicks, then ran each header element's own click handler with navigation suppressed, so GTM's listeners received the event without leaving the page. Mobile: real taps in the 375 px drawer. GA4 network hits were captured by `analytics.google.com/g/collect` request inspection.
 
@@ -71,7 +73,7 @@ Page load (home and category page): `page_view` fires from GTM with `path`, `cle
 | AC6 | `nav_mobile_menu_toggle` | Missing | Name differs from sheet | Generic nav tag | Push in hamburger and close handlers; make hamburger a `<button>` |
 | AC7 | `nav_mobile_level_open`, `nav_mobile_back` | Missing | none | Generic nav tag | Push in drill-down and back handlers |
 | AC8 | `nav_utility_click` | Missing (old Find a Store tags dead) | `auth_state` not in GTM data layer | Retire dead Find a Store click tags | Push with icon and `auth_state` from the Commerce session |
-| AC9 | `nav_search_open`, `nav_search_submit` | Missing; `site_search` leaks full term | Redirect path skips results page | Remove `search_query` and redact `q` from `page_location` / `query_parameters` | Push on open and on submit (before redirect) with `term_length` and `result_type` |
+| AC9 | `nav_search_open`, `nav_search_submit` | Missing; the term leaks via `page_location` / `query_parameters` on the results page | Redirect path skips results page | Remove `search_query` and redact `q` from `page_location` / `query_parameters` | Push on open and on submit (before redirect) with `term_length` and `result_type` |
 | AC10 | `nav_nearest_store_view`, `_click` | Not testable | Card not built | Generic nav tag | Build card; push view once per menu open; push click with `store_id` |
 | AC11 | `nav_location_permission` | Missing | none | Generic nav tag | Push in geolocation success and error callbacks (see spec for "dismissed") |
 
@@ -98,7 +100,7 @@ Each change below is a recommendation, not a requirement. The "If kept as is" co
 
 ### 4.2 Other best-practice points
 
-1. **Search privacy end to end.** AC9 keeps the term out of the event, but today the term still reaches GA4 through `page_location` and the `query_parameters` parameter on the results page, and through `search_query` on `site_search`. Redact `q` in GTM (G6), or send search terms only to an approved, consented destination.
+1. **Search privacy end to end.** AC9 keeps the term out of the event, but today the term still reaches GA4 through `page_location` and the `query_parameters` parameter on the results page (verified with `q=tortoise`). Redact `q` in GTM (G6), or send search terms only to an approved, consented destination.
 2. **Once-per-open rules in code, not GTM.** AC1 and AC10 say "once"; guard them in the component state so hover-intent or re-renders cannot double count.
 3. **Clear previous values.** GTM's data model merges pushes, so a `group` from one click can leak into the next. Push the whole `nav` object every time (see the spec).
 4. **Custom dimension budget.** The header schema adds about 15 event-scoped parameters (menu, group, label, link_url, brand, source, state, from_label, icon, auth_state, term_length, result_type, store_id, result, nav_layout). That fits inside GA4 standard's 50 event-scoped custom dimensions, but footer and scheduler work will draw on the same budget, so reuse names across features.
@@ -113,7 +115,7 @@ Each change below is a recommendation, not a requirement. The "If kept as is" co
 | G3 | **One GA4 event tag** | Event name `{{Event}}`, parameters from G1, through a shared GA4 Event Settings variable. The container already uses this pattern for `insurance_` events (tag with event name `{{Event}}`), so this is consistent. |
 | G4 | **GA4 admin** | Register the event-scoped custom dimensions from G1 (only the ones reported on), and mark none of the nav events as key events. |
 | G5 | **Retire dead tags** | Pause, then delete after one release: `main_nav_click` + Bing Main Nav (dead selector); `find_a_store_click`, the `/store-locations` branch of `find_a_store`, + Bing Find a Store click (dead URL). Keep `find_a_store_submit` until `nav_store_search_submit` is live, then point it at the new event. |
-| G6 | **Search privacy** | Remove `search_query = {{Page Query}}` from `site_search`; redact `q` from `page_location` (GA4 config `page_location` override) and from `query_parameters` on `page_view`, or replace `query_parameters` with an allowlist (utm_*, gclid, msclkid). |
+| G6 | **Search privacy** | Remove the `search_query = {{Page Query}}` setting from `site_search`; redact `q` from `page_location` (GA4 config `page_location` override) and from `query_parameters` on `page_view`, or replace `query_parameters` with an allowlist (utm_*, gclid, msclkid). |
 | G7 | **Fix page context** | `page_view.store_number` and every trigger on `{{DL - pageType}}` (`campaign_click`, `prodstory_click`, `plp_click`, part of `pdp_click`) read keys the EDS site no longer pushes. Either read them from the code push in C2, or add a variable that reads `adobeDataLayer` page context. |
 | G8 | **Clean up listeners** | Version 382 installs 14 link-click and about 40 click listeners on every page, mostly tied to old markup. Remove the ones whose tags are retired. |
 | G9 | **Data centralizer** | Add the centralizer tag (or sGTM client) to the same `^nav_` trigger so the backend gets identical events, as in the tag strategy plan. |
