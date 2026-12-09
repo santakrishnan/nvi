@@ -1,0 +1,78 @@
+Summary: Instrument all header, navigation interactions with a consistent event schema
+
+
+Description: As the Magnus Product Owner, I want every header, navigation and interaction tracked with a consistent, documented event schema on desktop and mobile, so that we can establish baselines before launch and measure whether the redesign improves how customers reach key tasks.
+
+Scenario 1: Desktop menu opens
+  
+Given I am at a desktop width
+When I open the "Shop" menu
+Then a nav_menu_open event fires once with menu "shop", the trigger used and device "desktop"
+
+Scenario 2: Menu link click
+  
+Given the "Shop" menu is open
+When I select "Cat Eye" under "Shape"
+Then a nav_menu_link_click event fires with menu "shop", group "shape", label "Cat Eye" and the destination URL
+
+Scenario 3: Menu call to action
+  
+Given the "Brands" menu is open
+When I select "Shop all brands"
+Then a nav_menu_cta_click event fires with menu "brands" and label "Shop all brands"
+
+Scenario 4: Brand logo versus list
+  
+Given the "Brands" menu is open
+When I select the Nike logo
+Then a nav_brand_click event fires with brand "nike" and source "logo"
+And selecting "Adidas" in the All Brands list fires it with source "list"
+
+Scenario 5: Primary link without a menu
+  
+Given I select "Schedule Exam" and it navigates directly
+Then a nav_primary_click event fires with label "schedule_exam"
+And no nav_menu_open event fires
+
+Scenario 6: Mobile menu open and close
+
+Given I am at a mobile width
+When I open and then close the menu
+Then nav_mobile_menu_toggle fires with state "open" and then state "close"
+
+Scenario 7: Mobile drill-down
+  
+Given the mobile menu is open
+When I tap "Shop" and then the back chevron
+Then nav_mobile_level_open fires with label "shop"
+And nav_mobile_back fires with from_label "shop"
+
+Scenario 8: Utility icons
+
+Given I am signed out
+When I select the account icon
+Then nav_utility_click fires with icon "account" and auth_state "signed_out"
+
+Scenario 9: Search
+  
+Given I open search and submit "aviator"
+Then nav_search_open fires on open
+And nav_search_submit fires with term_length 7
+And the search term itself is not sent in the event
+
+Scenario 10: Nearest store
+  
+Given the mobile menu is open and a nearest store is shown
+Then nav_nearest_store_view fires once per menu open with state "card"
+And tapping the card fires nav_nearest_store_click with the store_id
+
+Scenario 11: Location permission result
+  
+Given I am asked for location access
+When I allow, deny or dismiss the prompt
+Then nav_location_permission fires with result "granted", "denied" or "dismissed"
+
+
+Event Tracking spreedsheet: EGW Redesign Header, Navigation and Footer Analytics Implementation.xlsx
+
+Figma Link: https://www.figma.com/design/6rNEyUcB8NlklIfpiHv77M/EGW---Design-Production?node-id=0-1&p=f&t=BGd19mecHhAQbmw7-0
