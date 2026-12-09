@@ -119,6 +119,7 @@ Each change below is a recommendation, not a requirement. The "If kept as is" co
 | G7 | **Fix page context** | `page_view.store_number` and every trigger on `{{DL - pageType}}` (`campaign_click`, `prodstory_click`, `plp_click`, part of `pdp_click`) read keys the EDS site no longer pushes. Either read them from the code push in C2, or add a variable that reads `adobeDataLayer` page context. |
 | G8 | **Clean up listeners** | Version 382 installs 14 link-click and about 40 click listeners on every page, mostly tied to old markup. Remove the ones whose tags are retired. |
 | G9 | **Data centralizer** | Add the centralizer tag (or sGTM client) to the same `^nav_` trigger so the backend gets identical events, as in the tag strategy plan. |
+| G11 | **Baseline now (optional quick win)** | Add AB's generic `link_click` (`click_text`, `click_url`) plus a `link_area` variable (header / footer) to EGW so a pre-redesign baseline starts collecting before the code work ships (see section 7). |
 | G10 | **QA** | GTM Preview + GA4 DebugView using the test cases in [datalayer-spec.md](./datalayer-spec.md); publish only after every AC passes on desktop and mobile. |
 
 ## 6. What needs to be done in code (EDS header blocks on Adobe Commerce)
@@ -138,7 +139,24 @@ The header is rendered by EDS blocks in the storefront repository (`blocks/heade
 | C9 | **Nearest store card** | Build per Figma; push `nav_nearest_store_view` once per menu open (`state` = `card` or `prompt`), `nav_nearest_store_click` with `store_id`. |
 | C10 | **Load GTM once** | `scripts.js` appends `gtm.js` directly and also injects the standard GTM snippet, so the page requests `gtm.js?id=GTM-MXQ3M2` twice. Keep only the standard snippet. |
 
-## 7. Evidence
+## 7. Reference: what National Vision already tracks (NVI corporate site and America's Best)
+
+The event dictionary asks to "confirm against NVI current header and footer tracking". We tested the corporate site and the sister brand on 2026-12-09 with the same method. Screenshots are in [evidence/](./evidence/README.md#nvi-corporate-site-wwwnationalvisioncom-gtm-plg6l8-v55-ga4-g-xwp23frhml).
+
+| Site | GTM / GA4 | Platform | Header tracking today | Footer tracking today |
+|---|---|---|---|---|
+| **nationalvision.com** (NVI corporate) | GTM-PLG6L8 v55 / G-XWP23FRHML | Separate CMS (not EDS / Commerce) | **Works.** `main_nav_click` (any link in `.logo_and_nav`), `blue_nav_click` (utility bar `.util`), `search_submit` (search button; term not sent). Parameters are UA-style `category`, `action` ("Click to <url>"), `label` (link text), `page`. | Internal links: **nothing**. External links: generic `outbound_link`. Also generic `click_to_call`, `click_to_email`, `pdf_download`, `button_click` (links with class `btn`). |
+| **americasbest.com** | GTM-58BB9B v840 / G-T37KZ2G2LQ | Same EDS + Adobe Commerce header as EGW | Menu open, mobile drawer, search open: **nothing**. Every link click: generic **`link_click`** with `click_text` and `click_url`. AB's own `main_nav_click` and `find_a_store_click` are dead for the same reasons as EGW's (selector and URL match 0 elements). | Generic `link_click` on every footer link. No footer-specific events. |
+| **eyeglassworld.com** | GTM-MXQ3M2 v382 / G-C2W8RN4B60 | EDS + Adobe Commerce | Nothing (section 2). | Nothing: no footer tag and no generic link tag. The desktop footer has no email signup field. |
+
+What this means for the "Validated NVI Event (Current naming)" column:
+
+1. **There is no shared NV header/footer schema today.** The corporate site uses UA-style `main_nav_click` / `blue_nav_click` with category/action/label; AB uses one generic `link_click`; EGW has nothing working. None of them track menu opens, mobile drawer steps, search open, location permission or the nearest-store card, so those `nav_` events are new everywhere.
+2. **Closest existing names to keep for continuity:** `main_nav_click` (NVI, also the name of the dead tag on AB and EGW), `search_submit` (NVI), `link_click` with `click_text` / `click_url` (AB), `outbound_link` (NVI). The spreadsheet now lists these per row.
+3. **Quick win for the baseline the story asks for.** AB already collects a usable pre-redesign baseline through `link_click`; EGW collects nothing. Adding the same generic `link_click` tag to EGW now (plus a GTM variable that sets `link_area` = header / footer from the clicked element's position in the page) would give EGW months of baseline before the `nav_` events go live. Retire it once the `nav_` events cover the same clicks.
+4. **Recommendation stays the same:** keep the `nav_` / `footer_` schema for the redesign, and record in the dictionary which old name each event replaces (`main_nav_click`, `blue_nav_click`, `link_click`), so reports can stitch old and new data together.
+
+## 8. Evidence
 
 - GTM container: `https://www.googletagmanager.com/gtm.js?id=GTM-MXQ3M2`, version 382, 185 tags, 104 rules, decoded on 2026-12-09. Relevant tags: `main_nav_click` (trigger `{{Click Element}} matches CSS li.yCmsComponent.nav__link--secondary a`), `find_a_store_click` (`{{Click URL}} contains /store-locations`), `site_search` (`Page URL contains /catalogsearch/result/?`, param `search_query = {{Page Query}}`), `page_view` (`store_number = {{DL storeNumber}}`, `query_parameters = {{Page Query}}`), generic `{{Event}}` tag on `^insurance_`.
 - `blocks/header/header.js`: the only `dataLayer` push is `{event: 'storeLocatorSubmit'}`; the "use my location" flow calls `navigator.permissions.query({name:'geolocation'})` and `navigator.geolocation.getCurrentPosition` with no analytics.

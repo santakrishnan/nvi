@@ -27,3 +27,28 @@ Captured 2026-12-09 (17:48 to 17:52 UTC) on https://www.eyeglassworld.com, produ
 | M2 | Tap Glasses, level 1 (AC7) | `gtm.click` only; no GA4 hit | ![](m02-level-open-glasses.jpg) |
 | M3 | Tap back chevron (AC7) | `gtm.click` only; no GA4 hit | ![](m03-back-chevron.jpg) |
 | M4 | Tap X to close (AC6) | `gtm.click` only; no GA4 hit | ![](m04-menu-close.jpg) |
+
+## EGW footer (desktop)
+
+| # | Step | Result | Screenshot |
+|---|---|---|---|
+| F1 | Click footer "Contact Us" | `gtm.click`, `gtm.linkClick`; only GA4 `scroll` (from scrolling down); no footer tag exists. The desktop footer has no email signup field. | ![](d10-footer-link.jpg) |
+
+## NVI corporate site: www.nationalvision.com (GTM-PLG6L8 v55, GA4 G-XWP23FRHML)
+
+| # | Step | Result | Screenshot |
+|---|---|---|---|
+| N1 | Click "Company" in main nav | GA4 `main_nav_click` {category=Main Nav, action=Click to /company/, label=COMPANY} | ![](nvi-01-main-nav-click.jpg) |
+| N2 | Click "Contact" in top utility bar | GA4 `blue_nav_click` {category=Blue Nav, action=Click to /contact/, label=Contact} | ![](nvi-02-utility-nav-click.jpg) |
+| N3 | Type "careers" in search, click search button | GA4 `search_submit` {category=Search Submit}; the term is not in the event | ![](nvi-03-search-submit.jpg) |
+| N4 | Click footer "Company" (internal) | `gtm.linkClick` only; no GA4 hit (no footer tag) | ![](nvi-04-footer-internal-link.jpg) |
+| N5 | Click footer LinkedIn icon (external) | GA4 `outbound_link` {category=Outbound Link Click, action=linkedin URL, label=LinkedIn} | ![](nvi-05-footer-outbound-link.jpg) |
+
+## America's Best: www.americasbest.com (GTM-58BB9B v840, GA4 G-T37KZ2G2LQ)
+
+| # | Step | Result | Screenshot |
+|---|---|---|---|
+| A1 | Open "Glasses" mega-menu | `gtm.click` only; no GA4 hit | ![](ab-01-menu-open.jpg) |
+| A2 | Click "Cat Eye" under Shape | GA4 `link_click` {click_text=Cat Eye, click_url=/category/eyeglasses?frame_shape...}; legacy `main_nav_click` selector matches 0 elements | ![](ab-02-menu-link-cat-eye.jpg) |
+| A3 | Click "Book Exam" | GA4 `link_click` {click_text=Book Exam, click_url=/location/search} | ![](ab-03-book-exam.jpg) |
+| A4 | Click footer "Contact Us" | GA4 `link_click` {click_text=Contact Us, click_url=/contact-us} | ![](ab-04-footer-link.jpg) |
