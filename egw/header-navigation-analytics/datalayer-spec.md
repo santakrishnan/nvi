@@ -8,6 +8,7 @@ This contract already includes the recommended schema changes (S1 to S10). The r
 
 ```js
 // scripts/analytics.js
+import { getUserTokenCookie } from './initializers/index.js'; // already used by delayed.js
 const MOBILE_QUERY = '(max-width: 1023px)'; // use the same breakpoint the header block uses
 
 export function getNavLayout() {
@@ -23,7 +24,7 @@ export function pushNav(event, params = {}) {
     nav: {
       layout: getNavLayout(),
       area: params.area || (getNavLayout() === 'mobile' ? 'mobile_drawer' : 'header'),
-      auth_state: window.nviAuthState || 'signed_out', // set from the Commerce session
+      auth_state: getUserTokenCookie() ? 'signed_in' : 'signed_out', // same check delayed.js uses for shopperContext
       ...params,
     },
   });
@@ -38,7 +39,7 @@ Page context, pushed in `scripts.js` before the GTM snippet:
 ```js
 window.dataLayer = window.dataLayer || [];
 window.dataLayer.push({
-  page: { type: 'home', brand: 'egw' },        // home | plp | pdp | cart | checkout | cms | scheduler | store
+  page: { type: 'home', brand: resolveBrand() }, // resolveBrand() exists in scripts.js; type: home | plp | pdp | cart | checkout | cms | scheduler | store
   user: { auth_state: 'signed_out' },          // signed_in | signed_out
   store: { number: '1234' },                   // selected or nearest store, when known
 });
@@ -50,7 +51,7 @@ Common parameters on every event: `layout` (`desktop` | `mobile`), `area` (`head
 
 | Event | When (code hook) | Event-specific parameters | AC |
 |---|---|---|---|
-| `nav_menu_open` | Desktop mega-menu becomes visible; once per open (`navigation.js`) | `menu`, `trigger` (`click` \| `keyboard` \| `hover`) | AC1 |
+| `nav_menu_open` | Desktop mega-menu becomes visible; once per open (`navigation.js`) | `menu`, `trigger` (`click` \| `keyboard`) | AC1 |
 | `nav_menu_link_click` | Link in a menu column | `menu`, `group`, `label`, `link_text`, `link_url` | AC2 |
 | `nav_menu_cta_click` | "Shop all Glasses", "Shop All Brands", "Find A Store" etc. | `menu`, `label`, `link_url` | AC3 |
 | `nav_brand_click` | Brand logo or brand name | `menu`, `brand`, `source` (`logo` \| `list`), `link_url` | AC4 |
