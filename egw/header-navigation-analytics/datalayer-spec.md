@@ -20,7 +20,13 @@ const BRAND_VALUES = {
   militaryoptical: 'military_optical',
 };
 export const getBrand = () => BRAND_VALUES[resolveBrand()] || resolveBrand(); // resolveBrand() exists in scripts.js
-export const getPageType = () => window.nviPageType || 'cms'; // set once per page, see below
+// PROPOSED, not on the live site. The only page type the live site has today is in the Adobe
+// data layer (adobeDataLayer pageContext.pageType, e.g. 'CMS' on the home page). Read it from there,
+// mapped to lowercase, until the page types listed below are agreed with the developers.
+export function getPageType() {
+  const entry = (window.adobeDataLayer || []).filter((e) => e && e.pageContext).pop();
+  return (entry?.pageContext?.pageType || 'cms').toLowerCase();
+}
 
 export function getNavLayout() {
   return window.matchMedia(MOBILE_QUERY).matches ? 'mobile' : 'desktop';
@@ -55,11 +61,10 @@ export const toKey = (text = '') => text.trim().toLowerCase()
 Page context, pushed in `scripts.js` before the GTM snippet, so `page_view` and every trigger can read it:
 
 ```js
-window.nviPageType = 'home'; // home | plp | pdp | cart | checkout | cms | scheduler | store
 window.dataLayer = window.dataLayer || [];
 window.dataLayer.push({
   brand: getBrand(),                                             // eyeglass_world | americas_best | military_optical
-  page_type: window.nviPageType,
+  page_type: getPageType(),                                       // proposed values: home | plp | pdp | cart | checkout | cms | scheduler | store
   auth_state: getUserTokenCookie() ? 'signed_in' : 'signed_out',
   store_id: '1234',                                              // selected or nearest store, when known
 });
