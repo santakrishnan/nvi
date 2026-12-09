@@ -116,7 +116,7 @@ These go beyond the spreadsheet. They're based on GA4's recommended events (whic
 
 1. **Search privacy end to end.** AC9 keeps the term out of the event, but today the term still reaches GA4 through `page_location` and the `query_parameters` parameter on the results page (verified with `q=tortoise`). Redact `q` in GTM (G6), or send search terms only to an approved, consented destination.
 2. **Once-per-open rules in code, not GTM.** AC1 and AC10 say "once"; guard them in the component state so hover-intent or re-renders cannot double count.
-3. **Clear previous values.** GTM's data model merges pushes, so a `group` from one click can leak into the next. Push the whole `nav` object every time (see the spec).
+3. **Clear previous values.** GTM's data model merges pushes, so a `group` from one click can leak into the next. Every push resets all nav keys to `undefined` (the `RESET` object in the spec's `pushNav()`).
 4. **Custom dimension budget.** The header schema adds about 15 event-scoped parameters (menu, group, label, link_url, brand, source, state, from_label, icon, auth_state, term_length, result_type, store_id, result, nav_layout). That fits inside GA4 standard's 50 event-scoped custom dimensions, but footer and scheduler work will draw on the same budget, so reuse names across features.
 5. **Consent.** Nav events are analytics-only; fire them under the OneTrust performance/analytics group, the same as the GA4 config. No ad pixels need these events, except Bing if media still uses "Main Nav" goals (check before retiring).
 
@@ -124,7 +124,7 @@ These go beyond the spreadsheet. They're based on GA4's recommended events (whic
 
 | # | Action | Detail |
 |---|---|---|
-| G1 | **Data layer variables** | DLV v2 for `nav.menu`, `nav.group`, `nav.label`, `nav.link_text`, `nav.link_url`, `nav.trigger`, `nav.brand`, `nav.source`, `nav.state`, `nav.from_label`, `nav.icon`, `nav.auth_state`, `nav.term_length`, `nav.result_type`, `nav.store_id`, `nav.result`, `nav.layout`, `nav.area`, `page.type`. |
+| G1 | **Data layer variables** | DLV v2 for `menu`, `group`, `label`, `link_text`, `link_url`, `trigger`, `product_brand`, `source`, `state`, `from_label`, `icon`, `auth_state`, `term_length`, `result_type`, `store_id`, `result`, `nav_layout`, `nav_area`, `page_type`. |
 | G2 | **One trigger** | Custom Event, regex `^nav_`, "use regex matching". (Add `^footer_` when the footer story is built.) |
 | G3 | **One GA4 event tag** | Event name `{{Event}}`, parameters from G1, through a shared GA4 Event Settings variable. The container already uses this pattern for `insurance_` events (tag with event name `{{Event}}`), so this is consistent. |
 | G4 | **GA4 admin** | Register the event-scoped custom dimensions from G1 (only the ones reported on), and mark none of the nav events as key events. |
@@ -134,7 +134,7 @@ These go beyond the spreadsheet. They're based on GA4's recommended events (whic
 | G8 | **Clean up listeners** | Version 382 installs 14 link-click and about 40 click listeners on every page, mostly tied to old markup. Remove the ones whose tags are retired. |
 | G9 | **Data centralizer** | Add the centralizer tag (or sGTM client) to the same `^nav_` trigger so the backend gets identical events, as in the tag strategy plan. |
 | G10 | **QA** | GTM Preview + GA4 DebugView using the test cases in [datalayer-spec.md](./datalayer-spec.md); publish only after every AC passes on desktop and mobile. |
-| G11 | **Baseline now (optional quick win)** | Add AB's generic `link_click` (`click_text`, `click_url`) plus a `link_area` variable (header / footer) to EGW so a pre-redesign baseline starts collecting before the code work ships (see section 7). Build steps: [gtm-setup-guide.md](./gtm-setup-guide.md), Part B. |
+| G11 | **Baseline now (optional quick win, temporary under the NV standard; see 9.3)** | Add AB's generic `link_click` (`click_text`, `click_url`) plus a `link_area` variable (header / footer) to EGW so a pre-redesign baseline starts collecting before the code work ships (see section 7). Build steps: [gtm-setup-guide.md](./gtm-setup-guide.md), Part B. |
 
 ## 6. What needs to be done in code (EDS header blocks on Adobe Commerce)
 
@@ -142,7 +142,7 @@ The header is rendered by EDS blocks in the storefront repository (`blocks/heade
 
 | # | Action | Detail |
 |---|---|---|
-| C1 | **Shared helper** | Add `scripts/analytics.js` with `pushNav(event, params)`, which adds `nav_layout`, `nav_area`, `page_type`, `auth_state` and clears the previous `nav` object. Code in the spec. |
+| C1 | **Shared helper** | Add `scripts/analytics.js` with `pushNav(event, params)`, which adds `nav_layout`, `nav_area`, `page_type`, `auth_state` adds `brand` and `page_type` (required by the NV Data Layer Implementation Standard) and resets the previous nav keys. Code in the spec. |
 | C2 | **Page context before GTM** | In `scripts.js`, push `{ page: { type, brand }, user: { auth_state }, store: { number } }` before the GTM snippet runs, so `page_view` and G7 get values. |
 | C3 | **Desktop menu** (`navigation.js`) | `nav_menu_open` on open (once per open, with trigger); `nav_menu_link_click` for column links; `nav_menu_cta_click` for "Shop all ..."; `nav_promo_click` for the promo tile; `nav_brand_click` for brand items. Add `data-nav-menu`, `data-nav-group`, `data-nav-label` attributes from the authored content so keys are stable. |
 | C4 | **Primary links** (`header.js`) | `nav_primary_click` for Book Exam and any top-level item that navigates without a menu. |
@@ -180,7 +180,7 @@ We read the JavaScript the live site serves (`scripts/scripts.js`, `scripts/dela
 | J2 | **Patient and appointment IDs in the Adobe data layer.** `delayed.js` `getBookingDetails()` reads `bookingDetails` from localStorage and adds `appointmentId`, `patientID` and `storeId` to `adobeDataLayer.shopperContext`, which the Adobe Commerce events collector (`commerce.adobedc.net`) reads. We did not inspect the outgoing collector payload (it only exists after a booking). | Have privacy / HIPAA review confirm whether `patientID` leaves the browser. If it does, remove it or replace it with a non-health identifier. | High (to verify) |
 | J3 | **GTM is loaded twice.** `loadGTM()` in `scripts.js` appends `gtm.js?id=...` and then also injects the standard GTM snippet, which loads it again. | Keep only the standard snippet. | Medium |
 | J4 | **GTM loads late.** `loadGTM()` runs in `loadDelayed()` (after the page is visible) and after OneTrust. Good for page speed, but GTM's own click listeners miss any click made before it loads, and very short visits may not send `page_view`. | Keep it delayed for performance, and rely on code pushes for the header events: `dataLayer` pushes made before GTM loads are queued and replayed when it loads, auto click listeners are not. If GA4 session counts look low against server logs, test moving `loadGTM()` to `loadLazy()` and compare Core Web Vitals. | Medium |
-| J5 | **One codebase serves three brands.** `loadGTM()` maps the page's `brand` meta tag to `GTM-58BB9B` (America's Best), `GTM-MXQ3M2` (Eyeglass World) and `GTM-NMGRHQ8` (Military Optical). | Build the `nav_` events once in the shared header code and add `page.brand` from the existing `resolveBrand()`. AB and Military Optical then get the same events for free, so build their GTM containers from the same template (guide in [gtm-setup-guide.md](./gtm-setup-guide.md)). | High (saves work) |
+| J5 | **One codebase serves three brands.** `loadGTM()` maps the page's `brand` meta tag to `GTM-58BB9B` (America's Best), `GTM-MXQ3M2` (Eyeglass World) and `GTM-NMGRHQ8` (Military Optical). | Build the `nav_` events once in the shared header code and add `brand` from the existing `resolveBrand()`. AB and Military Optical then get the same events for free, so build their GTM containers from the same template (guide in [gtm-setup-guide.md](./gtm-setup-guide.md)). | High (saves work) |
 | J6 | **Signed-in state already exists in code.** `delayed.js` sets `shopperContext.shopperId` to `logged-in` or `guest` from `getUserTokenCookie()`. | Reuse `getUserTokenCookie()` for `auth_state` in `pushNav()` and in the page-context push (C2), instead of building new logic. | Medium |
 | J7 | **Two data layers.** Page type, store and shopper context go only to `adobeDataLayer` (for the Adobe collector); GTM's `dataLayer` gets none of it, which is why `page_view.store_number` is empty and `pageType` triggers are dead. | Push the same page context to `dataLayer` from the same values (C2), before `loadGTM()`. Keep `nav_` events in `dataLayer` only; don't mirror them into `adobeDataLayer` unless Adobe Experience Platform will use them. | High |
 | J8 | **Consent is checked in two places.** `commerce.js` `getConsent()` maps OneTrust groups (1 essential, 2 experience, 3 functional, 4 targeting, 5 social) for the Adobe collector; GTM uses consent mode through OneTrust. | Don't gate `pushNav()` on consent in code: a `dataLayer` push sends nothing by itself, and GTM's consent checks decide what fires. Document the OneTrust group mapping once and use the same mapping in GTM. | Low |
@@ -188,7 +188,53 @@ We read the JavaScript the live site serves (`scripts/scripts.js`, `scripts/dela
 | J10 | **Menus open on click and keyboard only.** `header.js` registers click (18) and keydown (18) listeners and no mouseenter / mouseover. | `trigger` values for `nav_menu_open` are `click` and `keyboard`; `hover` is removed from the spec. | Low |
 | J11 | **Search waits on a network lookup before redirecting.** `searchRedirect()` fetches `/searchpages.json`, then redirects or falls back to `/catalogsearch/result/`. | Push `nav_search_submit` before the `await`, then set `result_type` from the lookup result, as in the spec example. | Medium |
 
-## 9. Evidence
+## 9. Alignment with the NV Data Layer Implementation Standard
+
+Checked against [Data Layer Implementation Standard](../../standards/data-layer-implementation-standard.pdf) (last updated 17 Nov 2026).
+
+### 9.1 Where this PR already matches
+
+| Standard says | This PR |
+|---|---|
+| Lowercase snake_case event names | All `nav_` events, `link_click`, the S11 to S17 additions. |
+| All interactions reach GTM through the `dataLayer`; no CSS selectors, HTML scraping or URL patterns except as temporary legacy accommodations | Core recommendation: code pushes `nav_` events, and the dead selector tags (`main_nav_click`, `find_a_store_click`) are retired (G-actions). |
+| Every GTM trigger references a `dataLayer` event | `CE - nav_ events` custom-event trigger. |
+| Push events regardless of consent; consent belongs to OneTrust, Consent Mode and GTM | Same as J8: no consent checks in `pushNav()`. |
+| Same event structure across brands | Same as J5: one shared header codebase for AB, EGW and Military Optical. |
+| QA in GTM Preview, GA4 DebugView and the console | Test cases T1 to T13 and the guide's Preview steps. |
+
+### 9.2 Changed in this PR to match
+
+| Standard says | Before | Now |
+|---|---|---|
+| Flat parameters at the top level of the push (all examples) | Parameters nested in a `nav` object (`nav.menu`) | Flat keys (`menu`, `label`, ...). GTM variables and the import file are renamed to match. |
+| Every custom event carries `event`, `brand`, `page_type` | `brand` and page type only in a separate page-context push | `pushNav()` adds `brand` and `page_type` to every event. |
+| Standard brand values (`eyeglass_world`, `americas_best`, `military_optical`, ...) | `egw` | `getBrand()` maps the site's brand meta value to the standard value. |
+| `brand` means the NV brand | `brand` was the eyewear brand on `nav_brand_click` | Renamed to `product_brand`. |
+| `store_id` (scheduler example) | `store.number` | `store_id`. |
+
+### 9.3 Exceptions to agree
+
+- **G11 `link_click`** is a GTM link-click trigger (DOM based). Under the standard it is a temporary accommodation: use it only as a pre-redesign baseline and remove it once the `nav_` and footer events ship.
+
+### 9.4 Suggested additions to the standard
+
+These came up in this audit and the standard doesn't cover them yet:
+
+1. **A privacy rule.** Never push email, name, phone, address, search terms, precise location or health identifiers, and keep them out of URLs that GA4 and pixels receive. The live site has both problems today (J1, J2).
+2. **Clearing values.** GTM keeps flat keys between pushes, so a `menu` from one event can appear on the next. Require every push to reset the keys it doesn't set (as `pushNav()` does), or use a single wrapper object per event family.
+3. **A page-context push before GTM loads** with `brand`, `page_type`, `auth_state` and `store_id`, so `page_view` and every trigger can use them. Today the GTM data layer has none of these (J7).
+4. **Navigation, footer and site search events.** The standard covers ecommerce, scheduler and wizard only. The `nav_` family here, the footer events and `search` could become a "Site navigation" section.
+5. **GA4 recommended events and limits.** Use GA4's own names where they fit (`view_item_list`, `select_item`, `remove_from_cart`, `add_shipping_info`, `add_payment_info`, `view_promotion`, `select_promotion`, `login`, `sign_up`, `search`) and an `items[]` array on all ecommerce events. Note the limits: event names up to 40 characters, up to 25 parameters per event, values up to 100 characters, 50 event-scoped custom dimensions per property.
+6. **One store key.** The standard's examples use both `store_id` and `location_id`. Pick one (this PR uses `store_id`).
+
+### 9.5 Things to confirm against the live sites
+
+- **Scheduler names.** The live AB and EGW scheduler apps push `schedulerPageChange` with a `stateName` (checked 2026-12-08), not the standard's `scheduler_start` ... `scheduler_complete`. That is a gap outside this header story.
+- **Ecommerce event source.** The standard says Adobe Commerce pushes ecommerce events through a GTM module's observers. The EGW storefront pages are rendered by Edge Delivery Services with Commerce drop-ins, and the live page shows Adobe's own `adobeDataLayer`. Confirm which code pushes `view_item` and `add_to_cart` to the GTM `dataLayer` on the EDS storefront. We did not test the ecommerce events in this audit.
+- **Change management.** Add the standard's post-deployment steps to the rollout of these events: notify Adswerve (analytics monitoring) and Infinite Roar (Meta CAPI), then check DebugView, Realtime, Consent Mode and the funnels.
+
+## 10. Evidence
 
 - GTM container: `https://www.googletagmanager.com/gtm.js?id=GTM-MXQ3M2`, version 382, 185 tags, 104 rules, decoded on 2026-12-09. Relevant tags: `main_nav_click` (trigger `{{Click Element}} matches CSS li.yCmsComponent.nav__link--secondary a`), `find_a_store_click` (`{{Click URL}} contains /store-locations`), `site_search` (`Page URL contains /catalogsearch/result/?`, param `search_query = {{Page Query}}`), `page_view` (`store_number = {{DL storeNumber}}`, `query_parameters = {{Page Query}}`), generic `{{Event}}` tag on `^insurance_`.
 - `blocks/header/header.js`: the only `dataLayer` push is `{event: 'storeLocatorSubmit'}`; the "use my location" flow calls `navigator.permissions.query({name:'geolocation'})` and `navigator.geolocation.getCurrentPosition` with no analytics.

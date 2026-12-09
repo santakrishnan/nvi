@@ -20,7 +20,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "tagId": "127",
+        "tagId": "128",
         "name": "GA4 - Event - nav_* (dynamic)",
         "type": "gaawe",
         "parameter": [
@@ -54,7 +54,7 @@
                   {
                     "type": "TEMPLATE",
                     "key": "parameterValue",
-                    "value": "{{DLV - nav.layout}}"
+                    "value": "{{DLV - nav_layout}}"
                   }
                 ]
               },
@@ -69,7 +69,7 @@
                   {
                     "type": "TEMPLATE",
                     "key": "parameterValue",
-                    "value": "{{DLV - nav.area}}"
+                    "value": "{{DLV - nav_area}}"
                   }
                 ]
               },
@@ -84,7 +84,7 @@
                   {
                     "type": "TEMPLATE",
                     "key": "parameterValue",
-                    "value": "{{DLV - nav.auth_state}}"
+                    "value": "{{DLV - auth_state}}"
                   }
                 ]
               },
@@ -99,7 +99,7 @@
                   {
                     "type": "TEMPLATE",
                     "key": "parameterValue",
-                    "value": "{{DLV - page.type}}"
+                    "value": "{{DLV - page_type}}"
                   }
                 ]
               },
@@ -114,7 +114,7 @@
                   {
                     "type": "TEMPLATE",
                     "key": "parameterValue",
-                    "value": "{{DLV - nav.menu}}"
+                    "value": "{{DLV - menu}}"
                   }
                 ]
               },
@@ -129,7 +129,7 @@
                   {
                     "type": "TEMPLATE",
                     "key": "parameterValue",
-                    "value": "{{DLV - nav.group}}"
+                    "value": "{{DLV - group}}"
                   }
                 ]
               },
@@ -144,7 +144,7 @@
                   {
                     "type": "TEMPLATE",
                     "key": "parameterValue",
-                    "value": "{{DLV - nav.label}}"
+                    "value": "{{DLV - label}}"
                   }
                 ]
               },
@@ -159,7 +159,7 @@
                   {
                     "type": "TEMPLATE",
                     "key": "parameterValue",
-                    "value": "{{DLV - nav.link_text}}"
+                    "value": "{{DLV - link_text}}"
                   }
                 ]
               },
@@ -174,7 +174,7 @@
                   {
                     "type": "TEMPLATE",
                     "key": "parameterValue",
-                    "value": "{{DLV - nav.link_url}}"
+                    "value": "{{DLV - link_url}}"
                   }
                 ]
               },
@@ -189,7 +189,7 @@
                   {
                     "type": "TEMPLATE",
                     "key": "parameterValue",
-                    "value": "{{DLV - nav.trigger}}"
+                    "value": "{{DLV - trigger}}"
                   }
                 ]
               },
@@ -204,7 +204,22 @@
                   {
                     "type": "TEMPLATE",
                     "key": "parameterValue",
-                    "value": "{{DLV - nav.brand}}"
+                    "value": "{{DLV - brand}}"
+                  }
+                ]
+              },
+              {
+                "type": "MAP",
+                "map": [
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameter",
+                    "value": "product_brand"
+                  },
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameterValue",
+                    "value": "{{DLV - product_brand}}"
                   }
                 ]
               },
@@ -219,7 +234,7 @@
                   {
                     "type": "TEMPLATE",
                     "key": "parameterValue",
-                    "value": "{{DLV - nav.source}}"
+                    "value": "{{DLV - source}}"
                   }
                 ]
               },
@@ -234,7 +249,7 @@
                   {
                     "type": "TEMPLATE",
                     "key": "parameterValue",
-                    "value": "{{DLV - nav.state}}"
+                    "value": "{{DLV - state}}"
                   }
                 ]
               },
@@ -249,7 +264,7 @@
                   {
                     "type": "TEMPLATE",
                     "key": "parameterValue",
-                    "value": "{{DLV - nav.from_label}}"
+                    "value": "{{DLV - from_label}}"
                   }
                 ]
               },
@@ -264,7 +279,7 @@
                   {
                     "type": "TEMPLATE",
                     "key": "parameterValue",
-                    "value": "{{DLV - nav.icon}}"
+                    "value": "{{DLV - icon}}"
                   }
                 ]
               },
@@ -279,7 +294,7 @@
                   {
                     "type": "TEMPLATE",
                     "key": "parameterValue",
-                    "value": "{{DLV - nav.term_length}}"
+                    "value": "{{DLV - term_length}}"
                   }
                 ]
               },
@@ -294,7 +309,7 @@
                   {
                     "type": "TEMPLATE",
                     "key": "parameterValue",
-                    "value": "{{DLV - nav.result_type}}"
+                    "value": "{{DLV - result_type}}"
                   }
                 ]
               },
@@ -309,7 +324,7 @@
                   {
                     "type": "TEMPLATE",
                     "key": "parameterValue",
-                    "value": "{{DLV - nav.position}}"
+                    "value": "{{DLV - position}}"
                   }
                 ]
               },
@@ -324,7 +339,7 @@
                   {
                     "type": "TEMPLATE",
                     "key": "parameterValue",
-                    "value": "{{DLV - nav.method}}"
+                    "value": "{{DLV - method}}"
                   }
                 ]
               },
@@ -339,7 +354,7 @@
                   {
                     "type": "TEMPLATE",
                     "key": "parameterValue",
-                    "value": "{{DLV - nav.store_id}}"
+                    "value": "{{DLV - store_id}}"
                   }
                 ]
               },
@@ -354,7 +369,7 @@
                   {
                     "type": "TEMPLATE",
                     "key": "parameterValue",
-                    "value": "{{DLV - nav.result}}"
+                    "value": "{{DLV - result}}"
                   }
                 ]
               }
@@ -362,7 +377,7 @@
           }
         ],
         "firingTriggerId": [
-          "125"
+          "126"
         ],
         "tagFiringOption": "ONCE_PER_EVENT",
         "consentSettings": {
@@ -381,7 +396,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "tagId": "128",
+        "tagId": "129",
         "name": "GA4 - Event - link_click",
         "type": "gaawe",
         "parameter": [
@@ -453,7 +468,7 @@
           }
         ],
         "firingTriggerId": [
-          "126"
+          "127"
         ],
         "tagFiringOption": "ONCE_PER_EVENT",
         "consentSettings": {
@@ -474,7 +489,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "triggerId": "125",
+        "triggerId": "126",
         "name": "CE - nav_ events",
         "type": "CUSTOM_EVENT",
         "customEventFilter": [
@@ -498,7 +513,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "triggerId": "126",
+        "triggerId": "127",
         "name": "LC - All links",
         "type": "LINK_CLICK",
         "waitForTags": {
@@ -534,7 +549,7 @@
         "accountId": "0",
         "containerId": "0",
         "variableId": "102",
-        "name": "DLV - nav.layout",
+        "name": "DLV - nav_layout",
         "type": "v",
         "parameter": [
           {
@@ -550,7 +565,7 @@
           {
             "type": "TEMPLATE",
             "key": "name",
-            "value": "nav.layout"
+            "value": "nav_layout"
           }
         ]
       },
@@ -558,7 +573,7 @@
         "accountId": "0",
         "containerId": "0",
         "variableId": "103",
-        "name": "DLV - nav.area",
+        "name": "DLV - nav_area",
         "type": "v",
         "parameter": [
           {
@@ -574,7 +589,7 @@
           {
             "type": "TEMPLATE",
             "key": "name",
-            "value": "nav.area"
+            "value": "nav_area"
           }
         ]
       },
@@ -582,7 +597,7 @@
         "accountId": "0",
         "containerId": "0",
         "variableId": "104",
-        "name": "DLV - nav.auth_state",
+        "name": "DLV - auth_state",
         "type": "v",
         "parameter": [
           {
@@ -598,7 +613,7 @@
           {
             "type": "TEMPLATE",
             "key": "name",
-            "value": "nav.auth_state"
+            "value": "auth_state"
           }
         ]
       },
@@ -606,7 +621,7 @@
         "accountId": "0",
         "containerId": "0",
         "variableId": "105",
-        "name": "DLV - nav.menu",
+        "name": "DLV - menu",
         "type": "v",
         "parameter": [
           {
@@ -622,7 +637,7 @@
           {
             "type": "TEMPLATE",
             "key": "name",
-            "value": "nav.menu"
+            "value": "menu"
           }
         ]
       },
@@ -630,7 +645,7 @@
         "accountId": "0",
         "containerId": "0",
         "variableId": "106",
-        "name": "DLV - nav.group",
+        "name": "DLV - group",
         "type": "v",
         "parameter": [
           {
@@ -646,7 +661,7 @@
           {
             "type": "TEMPLATE",
             "key": "name",
-            "value": "nav.group"
+            "value": "group"
           }
         ]
       },
@@ -654,7 +669,7 @@
         "accountId": "0",
         "containerId": "0",
         "variableId": "107",
-        "name": "DLV - nav.label",
+        "name": "DLV - label",
         "type": "v",
         "parameter": [
           {
@@ -670,7 +685,7 @@
           {
             "type": "TEMPLATE",
             "key": "name",
-            "value": "nav.label"
+            "value": "label"
           }
         ]
       },
@@ -678,7 +693,7 @@
         "accountId": "0",
         "containerId": "0",
         "variableId": "108",
-        "name": "DLV - nav.link_text",
+        "name": "DLV - link_text",
         "type": "v",
         "parameter": [
           {
@@ -694,7 +709,7 @@
           {
             "type": "TEMPLATE",
             "key": "name",
-            "value": "nav.link_text"
+            "value": "link_text"
           }
         ]
       },
@@ -702,7 +717,7 @@
         "accountId": "0",
         "containerId": "0",
         "variableId": "109",
-        "name": "DLV - nav.link_url",
+        "name": "DLV - link_url",
         "type": "v",
         "parameter": [
           {
@@ -718,7 +733,7 @@
           {
             "type": "TEMPLATE",
             "key": "name",
-            "value": "nav.link_url"
+            "value": "link_url"
           }
         ]
       },
@@ -726,7 +741,7 @@
         "accountId": "0",
         "containerId": "0",
         "variableId": "110",
-        "name": "DLV - nav.trigger",
+        "name": "DLV - trigger",
         "type": "v",
         "parameter": [
           {
@@ -742,7 +757,7 @@
           {
             "type": "TEMPLATE",
             "key": "name",
-            "value": "nav.trigger"
+            "value": "trigger"
           }
         ]
       },
@@ -750,7 +765,7 @@
         "accountId": "0",
         "containerId": "0",
         "variableId": "111",
-        "name": "DLV - nav.brand",
+        "name": "DLV - product_brand",
         "type": "v",
         "parameter": [
           {
@@ -766,7 +781,7 @@
           {
             "type": "TEMPLATE",
             "key": "name",
-            "value": "nav.brand"
+            "value": "product_brand"
           }
         ]
       },
@@ -774,7 +789,7 @@
         "accountId": "0",
         "containerId": "0",
         "variableId": "112",
-        "name": "DLV - nav.source",
+        "name": "DLV - source",
         "type": "v",
         "parameter": [
           {
@@ -790,7 +805,7 @@
           {
             "type": "TEMPLATE",
             "key": "name",
-            "value": "nav.source"
+            "value": "source"
           }
         ]
       },
@@ -798,7 +813,7 @@
         "accountId": "0",
         "containerId": "0",
         "variableId": "113",
-        "name": "DLV - nav.state",
+        "name": "DLV - state",
         "type": "v",
         "parameter": [
           {
@@ -814,7 +829,7 @@
           {
             "type": "TEMPLATE",
             "key": "name",
-            "value": "nav.state"
+            "value": "state"
           }
         ]
       },
@@ -822,7 +837,7 @@
         "accountId": "0",
         "containerId": "0",
         "variableId": "114",
-        "name": "DLV - nav.from_label",
+        "name": "DLV - from_label",
         "type": "v",
         "parameter": [
           {
@@ -838,7 +853,7 @@
           {
             "type": "TEMPLATE",
             "key": "name",
-            "value": "nav.from_label"
+            "value": "from_label"
           }
         ]
       },
@@ -846,7 +861,7 @@
         "accountId": "0",
         "containerId": "0",
         "variableId": "115",
-        "name": "DLV - nav.icon",
+        "name": "DLV - icon",
         "type": "v",
         "parameter": [
           {
@@ -862,7 +877,7 @@
           {
             "type": "TEMPLATE",
             "key": "name",
-            "value": "nav.icon"
+            "value": "icon"
           }
         ]
       },
@@ -870,7 +885,7 @@
         "accountId": "0",
         "containerId": "0",
         "variableId": "116",
-        "name": "DLV - nav.term_length",
+        "name": "DLV - term_length",
         "type": "v",
         "parameter": [
           {
@@ -886,7 +901,7 @@
           {
             "type": "TEMPLATE",
             "key": "name",
-            "value": "nav.term_length"
+            "value": "term_length"
           }
         ]
       },
@@ -894,7 +909,7 @@
         "accountId": "0",
         "containerId": "0",
         "variableId": "117",
-        "name": "DLV - nav.result_type",
+        "name": "DLV - result_type",
         "type": "v",
         "parameter": [
           {
@@ -910,7 +925,7 @@
           {
             "type": "TEMPLATE",
             "key": "name",
-            "value": "nav.result_type"
+            "value": "result_type"
           }
         ]
       },
@@ -918,7 +933,7 @@
         "accountId": "0",
         "containerId": "0",
         "variableId": "118",
-        "name": "DLV - nav.position",
+        "name": "DLV - position",
         "type": "v",
         "parameter": [
           {
@@ -934,7 +949,7 @@
           {
             "type": "TEMPLATE",
             "key": "name",
-            "value": "nav.position"
+            "value": "position"
           }
         ]
       },
@@ -942,7 +957,7 @@
         "accountId": "0",
         "containerId": "0",
         "variableId": "119",
-        "name": "DLV - nav.method",
+        "name": "DLV - method",
         "type": "v",
         "parameter": [
           {
@@ -958,7 +973,7 @@
           {
             "type": "TEMPLATE",
             "key": "name",
-            "value": "nav.method"
+            "value": "method"
           }
         ]
       },
@@ -966,7 +981,7 @@
         "accountId": "0",
         "containerId": "0",
         "variableId": "120",
-        "name": "DLV - nav.store_id",
+        "name": "DLV - store_id",
         "type": "v",
         "parameter": [
           {
@@ -982,7 +997,7 @@
           {
             "type": "TEMPLATE",
             "key": "name",
-            "value": "nav.store_id"
+            "value": "store_id"
           }
         ]
       },
@@ -990,7 +1005,7 @@
         "accountId": "0",
         "containerId": "0",
         "variableId": "121",
-        "name": "DLV - nav.result",
+        "name": "DLV - result",
         "type": "v",
         "parameter": [
           {
@@ -1006,7 +1021,7 @@
           {
             "type": "TEMPLATE",
             "key": "name",
-            "value": "nav.result"
+            "value": "result"
           }
         ]
       },
@@ -1014,7 +1029,7 @@
         "accountId": "0",
         "containerId": "0",
         "variableId": "122",
-        "name": "DLV - page.type",
+        "name": "DLV - page_type",
         "type": "v",
         "parameter": [
           {
@@ -1030,7 +1045,7 @@
           {
             "type": "TEMPLATE",
             "key": "name",
-            "value": "page.type"
+            "value": "page_type"
           }
         ]
       },
@@ -1038,6 +1053,30 @@
         "accountId": "0",
         "containerId": "0",
         "variableId": "123",
+        "name": "DLV - brand",
+        "type": "v",
+        "parameter": [
+          {
+            "type": "INTEGER",
+            "key": "dataLayerVersion",
+            "value": "2"
+          },
+          {
+            "type": "BOOLEAN",
+            "key": "setDefaultValue",
+            "value": "false"
+          },
+          {
+            "type": "TEMPLATE",
+            "key": "name",
+            "value": "brand"
+          }
+        ]
+      },
+      {
+        "accountId": "0",
+        "containerId": "0",
+        "variableId": "124",
         "name": "CJS - link_area",
         "type": "jsm",
         "parameter": [
@@ -1051,7 +1090,7 @@
       {
         "accountId": "0",
         "containerId": "0",
-        "variableId": "124",
+        "variableId": "125",
         "name": "CJS - link_url_path",
         "type": "jsm",
         "parameter": [

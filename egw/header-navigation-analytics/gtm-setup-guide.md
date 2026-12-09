@@ -49,27 +49,28 @@ Type **Data Layer Variable**, **Data Layer Version: Version 2**, leave "Set Defa
 
 | Variable name | Data Layer Variable Name |
 |---|---|
-| `DLV - nav.layout` | `nav.layout` |
-| `DLV - nav.area` | `nav.area` |
-| `DLV - nav.auth_state` | `nav.auth_state` |
-| `DLV - nav.menu` | `nav.menu` |
-| `DLV - nav.group` | `nav.group` |
-| `DLV - nav.label` | `nav.label` |
-| `DLV - nav.link_text` | `nav.link_text` |
-| `DLV - nav.link_url` | `nav.link_url` |
-| `DLV - nav.trigger` | `nav.trigger` |
-| `DLV - nav.brand` | `nav.brand` |
-| `DLV - nav.source` | `nav.source` |
-| `DLV - nav.state` | `nav.state` |
-| `DLV - nav.from_label` | `nav.from_label` |
-| `DLV - nav.icon` | `nav.icon` |
-| `DLV - nav.term_length` | `nav.term_length` |
-| `DLV - nav.result_type` | `nav.result_type` |
-| `DLV - nav.position` | `nav.position` |
-| `DLV - nav.method` | `nav.method` |
-| `DLV - nav.store_id` | `nav.store_id` |
-| `DLV - nav.result` | `nav.result` |
-| `DLV - page.type` | `page.type` |
+| `DLV - nav_layout` | `nav_layout` |
+| `DLV - nav_area` | `nav_area` |
+| `DLV - auth_state` | `auth_state` |
+| `DLV - menu` | `menu` |
+| `DLV - group` | `group` |
+| `DLV - label` | `label` |
+| `DLV - link_text` | `link_text` |
+| `DLV - link_url` | `link_url` |
+| `DLV - trigger` | `trigger` |
+| `DLV - product_brand` | `product_brand` |
+| `DLV - brand` | `brand` |
+| `DLV - source` | `source` |
+| `DLV - state` | `state` |
+| `DLV - from_label` | `from_label` |
+| `DLV - icon` | `icon` |
+| `DLV - term_length` | `term_length` |
+| `DLV - result_type` | `result_type` |
+| `DLV - position` | `position` |
+| `DLV - method` | `method` |
+| `DLV - store_id` | `store_id` |
+| `DLV - result` | `result` |
+| `DLV - page_type` | `page_type` |
 
 ### 2.3 Custom JavaScript variables for the catch-all link click
 
@@ -89,7 +90,7 @@ function () {
 }
 ```
 
-`CJS - link_url_path`: the destination as path plus query, without the domain (shorter values, and the same as `nav.link_url`).
+`CJS - link_url_path`: the destination as path plus query, without the domain (shorter values, and the same as `link_url`).
 
 ```js
 function () {
@@ -154,27 +155,28 @@ Event parameters (Parameter Name : Value):
 
 | Parameter name | Value |
 |---|---|
-| `nav_layout` | `{{DLV - nav.layout}}` |
-| `nav_area` | `{{DLV - nav.area}}` |
-| `auth_state` | `{{DLV - nav.auth_state}}` |
-| `page_type` | `{{DLV - page.type}}` |
-| `menu` | `{{DLV - nav.menu}}` |
-| `group` | `{{DLV - nav.group}}` |
-| `label` | `{{DLV - nav.label}}` |
-| `link_text` | `{{DLV - nav.link_text}}` |
-| `link_url` | `{{DLV - nav.link_url}}` |
-| `trigger` | `{{DLV - nav.trigger}}` |
-| `brand` | `{{DLV - nav.brand}}` |
-| `source` | `{{DLV - nav.source}}` |
-| `state` | `{{DLV - nav.state}}` |
-| `from_label` | `{{DLV - nav.from_label}}` |
-| `icon` | `{{DLV - nav.icon}}` |
-| `term_length` | `{{DLV - nav.term_length}}` |
-| `result_type` | `{{DLV - nav.result_type}}` |
-| `position` | `{{DLV - nav.position}}` |
-| `method` | `{{DLV - nav.method}}` |
-| `store_id` | `{{DLV - nav.store_id}}` |
-| `result` | `{{DLV - nav.result}}` |
+| `nav_layout` | `{{DLV - nav_layout}}` |
+| `nav_area` | `{{DLV - nav_area}}` |
+| `auth_state` | `{{DLV - auth_state}}` |
+| `page_type` | `{{DLV - page_type}}` |
+| `menu` | `{{DLV - menu}}` |
+| `group` | `{{DLV - group}}` |
+| `label` | `{{DLV - label}}` |
+| `link_text` | `{{DLV - link_text}}` |
+| `link_url` | `{{DLV - link_url}}` |
+| `trigger` | `{{DLV - trigger}}` |
+| `brand` | `{{DLV - brand}}` |
+| `product_brand` | `{{DLV - product_brand}}` |
+| `source` | `{{DLV - source}}` |
+| `state` | `{{DLV - state}}` |
+| `from_label` | `{{DLV - from_label}}` |
+| `icon` | `{{DLV - icon}}` |
+| `term_length` | `{{DLV - term_length}}` |
+| `result_type` | `{{DLV - result_type}}` |
+| `position` | `{{DLV - position}}` |
+| `method` | `{{DLV - method}}` |
+| `store_id` | `{{DLV - store_id}}` |
+| `result` | `{{DLV - result}}` |
 
 Why one tag: the event name comes from the data layer (`{{Event}}`), so every new `nav_` event the code adds is collected without another GTM change. The container already uses this pattern for its `insurance_` events. GA4 drops parameters whose value is undefined, so each event only carries its own parameters.
 
@@ -210,7 +212,8 @@ GA4 only shows event parameters in reports once they are registered. **GA4 > Adm
 | Nav label | `label` |
 | Link URL | `link_url` |
 | Nav trigger | `trigger` |
-| Nav brand | `brand` |
+| Site brand | `brand` |
+| Product brand (Brands menu) | `product_brand` |
 | Nav source | `source` |
 | Nav state | `state` |
 | Nav from label | `from_label` |
@@ -222,7 +225,7 @@ GA4 only shows event parameters in reports once they are registered. **GA4 > Adm
 | Click URL | `click_url` |
 | Link area | `link_area` |
 
-Register `term_length` and `position` as **custom metrics** (Event scope, Standard unit) if they will be averaged; otherwise as dimensions. That is 20 to 22 of the 50 event-scoped custom dimensions a standard GA4 property allows. Custom definitions only apply to data collected after they are created, so do this before publishing.
+Register `term_length` and `position` as **custom metrics** (Event scope, Standard unit) if they will be averaged; otherwise as dimensions. That is 21 to 23 of the 50 event-scoped custom dimensions a standard GA4 property allows. Custom definitions only apply to data collected after they are created, so do this before publishing.
 
 Don't mark any of these events as key events.
 
@@ -247,14 +250,13 @@ Don't mark any of these events as key events.
 The `nav_` tag can be tested now by typing pushes into the browser console of the Preview window:
 
 ```js
-dataLayer.push({ nav: undefined });
-dataLayer.push({ event: 'nav_menu_open', nav: { layout: 'desktop', area: 'mega_menu', menu: 'glasses', trigger: 'click', auth_state: 'signed_out' } });
+dataLayer.push({ event: 'nav_menu_open', brand: 'eyeglass_world', page_type: 'home', nav_layout: 'desktop', nav_area: 'mega_menu', menu: 'glasses', trigger: 'click', auth_state: 'signed_out' });
 
-dataLayer.push({ nav: undefined });
-dataLayer.push({ event: 'nav_search_submit', nav: { layout: 'desktop', area: 'header', term_length: 7, result_type: 'redirect' } });
+// pushNav() resets every nav key to undefined first; do the same by hand here
+dataLayer.push({ event: 'nav_search_submit', menu: undefined, trigger: undefined, brand: 'eyeglass_world', page_type: 'home', nav_layout: 'desktop', nav_area: 'header', term_length: 7, result_type: 'redirect' });
 ```
 
-Expected: in Tag Assistant, `GA4 - Event - nav_* (dynamic)` under **Tags Fired** for each push; on the **Variables** tab the `DLV - nav.*` values match; in DebugView `nav_menu_open` with `menu = glasses`, `trigger = click`, and the second event has **no** `menu` parameter (proves values don't carry over).
+Expected: in Tag Assistant, `GA4 - Event - nav_* (dynamic)` under **Tags Fired** for each push; on the **Variables** tab the `DLV - *` values match; in DebugView `nav_menu_open` with `menu = glasses`, `trigger = click`, and the second event has **no** `menu` parameter (proves values don't carry over).
 
 ### 6.3 Test with the real code
 
@@ -267,7 +269,7 @@ When the developers deploy to a test environment, run test cases T1 to T13 in [d
 | Tag under **Tags Not Fired** | Event name doesn't start with `nav_`, or regex matching not ticked |
 | Tag fired, parameter empty | Data layer key differs from the spec (check the push on the **Data Layer** tab) or the DLV is not Version 2 |
 | Tag fired, nothing in DebugView | Consent: `analytics_storage` denied in the OneTrust banner; accept performance cookies in the Preview window |
-| A value from an earlier event appears | The code didn't push `{ nav: undefined }` before the event |
+| A value from an earlier event appears | The code didn't reset the nav keys to `undefined` in the push (the `RESET` object in `pushNav()`) |
 
 ---
 
@@ -297,7 +299,7 @@ From [live-audit-report.md](./live-audit-report.md) action G5: pause, then delet
 1. **Admin > Import Container**, choose the file.
 2. Workspace: **New** (name it `EGW header analytics import`).
 3. Import option: **Merge**, then **Rename conflicting tags, triggers, and variables**. Never choose Overwrite, which replaces the whole container.
-4. GTM shows a preview of what will be added; it should list 2 tags, 2 triggers and 24 variables, and no deletions.
+4. GTM shows a preview of what will be added; it should list 2 tags, 2 triggers and 25 variables, and no deletions.
 5. Confirm, then open each tag and check it against sections 2 to 4 before Preview.
 
 The file was written for this guide and hasn't been imported into a real container yet, so treat step 5 as required.

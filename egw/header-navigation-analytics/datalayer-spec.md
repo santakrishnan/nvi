@@ -6,27 +6,45 @@ This contract already includes the recommended schema changes (S1 to S10). The r
 
 ## 1. Helper
 
+The format follows the [National Vision Data Layer Implementation Standard](../../standards/data-layer-implementation-standard.pdf): lowercase snake_case event names, flat parameters at the top level of the push, and `brand` plus `page_type` on every custom event.
+
 ```js
 // scripts/analytics.js
 import { getUserTokenCookie } from './initializers/index.js'; // already used by delayed.js
 const MOBILE_QUERY = '(max-width: 1023px)'; // use the same breakpoint the header block uses
 
+// Standard brand values (Data Layer Implementation Standard, "Brand Values").
+const BRAND_VALUES = {
+  americasbest: 'americas_best',
+  eyeglassworld: 'eyeglass_world',
+  militaryoptical: 'military_optical',
+};
+export const getBrand = () => BRAND_VALUES[resolveBrand()] || resolveBrand(); // resolveBrand() exists in scripts.js
+export const getPageType = () => window.nviPageType || 'cms'; // set once per page, see below
+
 export function getNavLayout() {
   return window.matchMedia(MOBILE_QUERY).matches ? 'mobile' : 'desktop';
 }
 
+// Every parameter any nav_ event can carry. GTM keeps flat keys between pushes,
+// so each push resets them all to undefined first; values never leak to the next event.
+const NAV_KEYS = ['nav_area', 'menu', 'group', 'label', 'link_text', 'link_url', 'trigger',
+  'product_brand', 'source', 'state', 'from_label', 'icon', 'term_length', 'result_type',
+  'position', 'method', 'store_id', 'result'];
+const RESET = Object.fromEntries(NAV_KEYS.map((k) => [k, undefined]));
+
 export function pushNav(event, params = {}) {
   window.dataLayer = window.dataLayer || [];
-  // Clear the previous nav object so values never leak between events.
-  window.dataLayer.push({ nav: undefined });
+  const layout = getNavLayout();
   window.dataLayer.push({
+    ...RESET,
     event,
-    nav: {
-      layout: getNavLayout(),
-      area: params.area || (getNavLayout() === 'mobile' ? 'mobile_drawer' : 'header'),
-      auth_state: getUserTokenCookie() ? 'signed_in' : 'signed_out', // same check delayed.js uses for shopperContext
-      ...params,
-    },
+    brand: getBrand(),           // required by the standard
+    page_type: getPageType(),    // required by the standard
+    nav_layout: layout,
+    nav_area: layout === 'mobile' ? 'mobile_drawer' : 'header',
+    auth_state: getUserTokenCookie() ? 'signed_in' : 'signed_out', // same check delayed.js uses
+    ...params,
   });
 }
 
@@ -34,27 +52,29 @@ export const toKey = (text = '') => text.trim().toLowerCase()
   .replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
 ```
 
-Page context, pushed in `scripts.js` before the GTM snippet:
+Page context, pushed in `scripts.js` before the GTM snippet, so `page_view` and every trigger can read it:
 
 ```js
+window.nviPageType = 'home'; // home | plp | pdp | cart | checkout | cms | scheduler | store
 window.dataLayer = window.dataLayer || [];
 window.dataLayer.push({
-  page: { type: 'home', brand: resolveBrand() }, // resolveBrand() exists in scripts.js; type: home | plp | pdp | cart | checkout | cms | scheduler | store
-  user: { auth_state: 'signed_out' },          // signed_in | signed_out
-  store: { number: '1234' },                   // selected or nearest store, when known
+  brand: getBrand(),                                             // eyeglass_world | americas_best | military_optical
+  page_type: window.nviPageType,
+  auth_state: getUserTokenCookie() ? 'signed_in' : 'signed_out',
+  store_id: '1234',                                              // selected or nearest store, when known
 });
 ```
 
 ## 2. Events
 
-Common parameters on every event: `layout` (`desktop` | `mobile`), `area` (`header` | `mega_menu` | `mobile_drawer`), `auth_state`. All keys are snake_case; `label`, `menu`, `group`, `brand` are stable keys built with `toKey()` or a `data-nav-*` attribute, never translated text.
+Common parameters on every event: `brand`, `page_type` (both required by the standard), `nav_layout` (`desktop` | `mobile`), `nav_area` (`header` | `mega_menu` | `mobile_drawer`), `auth_state`. All keys are snake_case; `label`, `menu`, `group`, `product_brand` are stable keys built with `toKey()` or a `data-nav-*` attribute, never translated text.
 
 | Event | When (code hook) | Event-specific parameters | AC |
 |---|---|---|---|
 | `nav_menu_open` | Desktop mega-menu becomes visible; once per open (`navigation.js`) | `menu`, `trigger` (`click` \| `keyboard`) | AC1 |
 | `nav_menu_link_click` | Link in a menu column | `menu`, `group`, `label`, `link_text`, `link_url` | AC2 |
 | `nav_menu_cta_click` | "Shop all Glasses", "Shop All Brands", "Find A Store" etc. | `menu`, `label`, `link_url` | AC3 |
-| `nav_brand_click` | Brand logo or brand name | `menu`, `brand`, `source` (`logo` \| `list`), `link_url` | AC4 |
+| `nav_brand_click` | Brand logo or brand name | `menu`, `product_brand`, `source` (`logo` \| `list`), `link_url` | AC4 |
 | `nav_promo_click` | Promo tile CTA in a menu | `menu`, `label`, `link_url` | sheet |
 | `nav_primary_click` | Top-level link that navigates without a menu (Book Exam) | `label`, `link_url` | AC5 |
 | `nav_logo_click` | Header logo | `link_url` | sheet |
@@ -99,7 +119,7 @@ menuRoot.addEventListener('click', (e) => {
   const base = { area: 'mega_menu', menu, link_url: url.pathname + url.search };
   if (a.classList.contains('primary')) return pushNav('nav_menu_cta_click', { ...base, label: toKey(a.textContent) });
   if (a.closest('.promo')) return pushNav('nav_promo_click', { ...base, label: toKey(a.textContent) });
-  if (a.dataset.navBrand) return pushNav('nav_brand_click', { ...base, brand: a.dataset.navBrand, source: a.querySelector('img') ? 'logo' : 'list' });
+  if (a.dataset.navBrand) return pushNav('nav_brand_click', { ...base, product_brand: a.dataset.navBrand, source: a.querySelector('img') ? 'logo' : 'list' });
   return pushNav('nav_menu_link_click', { ...base, group, label: toKey(a.textContent), link_text: a.textContent.trim() });
 });
 ```
@@ -141,7 +161,7 @@ Push before navigating. GA4 flushes queued hits when the page unloads (beacon / 
 | T1 | Desktop, open Glasses menu by click, move the mouse inside it | One `nav_menu_open` (`menu=glasses`, `trigger=click`, `layout=desktop`) |
 | T2 | Open Glasses, select Shape > Cat Eye | `nav_menu_link_click` `menu=glasses`, `group=shape`, `label=cat_eye`, `link_url=/category/eyeglasses?frame_shape=6343` |
 | T3 | Open Brands, select Shop All Brands | `nav_menu_cta_click` `menu=brands`, `label=shop_all_brands` |
-| T4 | Open Brands, select Nike (list) | `nav_brand_click` `brand=nike`, `source=list` (logo case once built) |
+| T4 | Open Brands, select Nike (list) | `nav_brand_click` `product_brand=nike`, `source=list` (logo case once built) |
 | T5 | Select Book Exam | `nav_primary_click` `label=schedule_exam`; no `nav_menu_open` |
 | T6 | Mobile, open then close menu | `nav_mobile_menu_toggle` `open`, then `close` |
 | T7 | Mobile, tap Glasses then back | `nav_mobile_level_open label=glasses`, `nav_mobile_back from_label=glasses` |

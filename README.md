@@ -5,6 +5,7 @@ National Vision analytics and tag-management work: stories, event dictionaries, 
 ## Layout
 
 ```
+standards/                  National Vision standards that apply to every brand (see standards/README.md)
 <brand>/<feature>/
   README.md                 index of the feature folder
   story.md                  user story and acceptance criteria
@@ -14,6 +15,14 @@ National Vision analytics and tag-management work: stories, event dictionaries, 
 ```
 
 Brands: `egw` (Eyeglass World), `ab` (America's Best), `vista` (Vista Optical), `dc` (Discount Contacts).
+
+## Standards
+
+| Standard | File |
+|---|---|
+| Data Layer Implementation Standard | [standards/data-layer-implementation-standard.pdf](./standards/data-layer-implementation-standard.pdf) |
+
+Check new work against the [review checklist](./standards/README.md#review-checklist-from-the-data-layer-implementation-standard).
 
 ## Features
 
