@@ -1,0 +1,139 @@
+# EGW header and navigation analytics: live audit and gap report
+
+| | |
+|---|---|
+| Site audited | https://www.eyeglassworld.com (production) |
+| Audit date | 2026-12-09 |
+| Viewports | Desktop (1024 px) and mobile (375 x 812, touch UA) |
+| Tag manager | GTM `GTM-MXQ3M2`, live container version **382** |
+| Analytics | GA4 `G-C2W8RN4B60` (sent direct to analytics.google.com, no server-side GTM seen) |
+| Other collectors seen | Adobe Commerce storefront events (`adobeDataLayer` to commerce.adobedc.net), Bing UET, Meta, Pinterest, TikTok, Clarity, Floodlight `DC-9119832`, Optimizely, OneTrust |
+| Front end | Adobe Edge Delivery Services (EDS) blocks (`/blocks/header`, `/blocks/navigation`, `/blocks/header-search`, ...) on Adobe Commerce (Magento) with Commerce drop-ins |
+| Story | [story.md](./story.md) |
+| Developer contract | [datalayer-spec.md](./datalayer-spec.md) |
+
+## 1. Summary
+
+**None of the 16 header and navigation events in the story fire on the live site today.** Every header interaction we exercised (15 on desktop, 5 on mobile) produced only GTM's generic `gtm.click` or `gtm.linkClick` in the data layer, and no GA4 hit went out apart from the normal `page_view` and `user_engagement`.
+
+The container has three older header tags, and none of them works on the current EDS header:
+
+| Existing GTM tag | Why it no longer fires |
+|---|---|
+| `main_nav_click` (GA4) + Bing "Main Nav" | Trigger CSS selector `li.yCmsComponent.nav__link--secondary a` matches **0 elements** on the live page (it comes from the old SAP Hybris markup). |
+| `find_a_store_click`, `find_a_store` (GA4) + Bing "Find a Store" | Trigger waits for links to `/store-locations`; the live header links to `/location/search/`. **0 matching links.** |
+| `site_search` (GA4) | Fires only when a `/catalogsearch/result/` page loads, and sends the full query string (`search_query = {{Page Query}}`), so the search term goes to GA4. That conflicts with AC9. Terms matched in `searchpages.json` (for example "aviator") redirect straight to a category page, so no search event fires at all. |
+
+The only header interaction that reaches GA4 today is the Find a Store dropdown's search button, because `header.js` already pushes `storeLocatorSubmit`. GTM maps it to `find_a_store_submit`, `find_a_store` and a Bing event.
+
+Because the EDS header has no stable IDs, classes or data attributes (links have empty `class`, the hamburger is a `<p>`, and menu triggers are `<div>`s), any GTM-only DOM scraping would break as easily as the three tags above. **The recommended approach is for the header code to push named events to `dataLayer`, and for GTM to own the routing to GA4, the data centralizer and media.**
+
+## 2. What we tested and what fired
+
+Desktop: we opened menus with real clicks, then ran each header element's own click handler with navigation suppressed, so GTM's listeners received the event without leaving the page. Mobile: real taps in the 375 px drawer. GA4 network hits were captured by `analytics.google.com/g/collect` request inspection.
+
+| # | Interaction (live element) | Data layer events seen | GA4 hit | Story event expected |
+|---|---|---|---|---|
+| D1 | Open "Glasses" mega-menu (DIV trigger) | `gtm.click` | none | `nav_menu_open` |
+| D2 | "Cat Eye" under Shape | `gtm.click`, `gtm.linkClick` | none | `nav_menu_link_click` |
+| D3 | "Shop all Glasses" button | `gtm.click`, `gtm.linkClick` | none | `nav_menu_cta_click` |
+| D4 | Promo tile "Shop Eyeglasses" | `gtm.click`, `gtm.linkClick` | none | `nav_promo_click` |
+| D5 | Open "Brands" mega-menu | `gtm.click` | none | `nav_menu_open` |
+| D6 | "Nike" in Brands list | `gtm.click`, `gtm.linkClick` | none | `nav_brand_click` (source `list`) |
+| D7 | "Shop All Brands" button | `gtm.click`, `gtm.linkClick` | none | `nav_menu_cta_click` |
+| D8 | "Book Exam" top button (`/location/search/`) | `gtm.click`, `gtm.linkClick` | none | `nav_primary_click` |
+| D9 | "Find a Store" utility (DIV) | `gtm.click` | none | `nav_utility_click` (icon `store_locator`) |
+| D10 | "Find A Store" CTA in Eye Exams menu | `gtm.click`, `gtm.linkClick` | none | `nav_menu_cta_click` |
+| D11 | Search icon (SPAN) | `gtm.click` | none | `nav_search_open` |
+| D12 | Search "aviator" + Enter | `gtm.click` | `user_engagement` on unload only, then redirect to `/eyeglasses?frame_shape=6475` | `nav_search_submit` (term_length 7) |
+| D13 | Favorites icon | `gtm.click`, `gtm.linkClick` | none | `nav_utility_click` (icon `favorites`) |
+| D14 | Cart icon (SPAN) | `gtm.click` | none | `nav_utility_click` (icon `cart`) |
+| D15 | Account icon | `gtm.click`, then JS navigation to `/customer/account/entry/` | none | `nav_utility_click` (icon `account`, auth_state) |
+| D16 | Promo bar link "Free Shipping for All Online Orders" | `gtm.click`, `gtm.linkClick` | none | not in spec (recommend `nav_promo_bar_click`) |
+| M1 | Hamburger open (`<p class="nav-hamburger">`) | `gtm.click` | none | `nav_mobile_menu_toggle` state `open` |
+| M2 | Tap "Glasses" (level 1 to level 2) | `gtm.click` | none | `nav_mobile_level_open` |
+| M3 | Expand "Shape" accordion in level 2 | `gtm.click` | none | not in spec (recommend `nav_mobile_group_toggle`) |
+| M4 | Back chevron | `gtm.click` | none | `nav_mobile_back` |
+| M5 | Close (X) | `gtm.click` | none | `nav_mobile_menu_toggle` state `close` |
+| M6 | Nearest-store card | element not present | none | `nav_nearest_store_view` / `_click` |
+
+Page load (home and category page): `page_view` fires from GTM with `path`, `clean_page_path`, `query_parameters`; **`store_number` is empty**, and the GTM `dataLayer` has **no `pageType`** (the page type exists only in `adobeDataLayer.pageContext.pageType = "CMS"`).
+
+## 3. Acceptance criteria scorecard
+
+| AC | Event(s) | Live today | Blocker | Fix at GTM | Fix in code (EDS header / Commerce) |
+|---|---|---|---|---|---|
+| AC1 | `nav_menu_open` | Missing | No hook on menu open | Generic nav tag (section 5) | Push on open in `navigation.js`, once per open, with `trigger` = click / keyboard / hover |
+| AC2 | `nav_menu_link_click` | Missing (old `main_nav_click` dead) | Dead selector | Retire `main_nav_click` and Bing Main Nav; generic nav tag | Push on link click with menu, group, label, destination |
+| AC3 | `nav_menu_cta_click` | Missing | none | Generic nav tag | Push from the "Shop all ..." buttons |
+| AC4 | `nav_brand_click` | Missing | Logos not built yet | Generic nav tag | Push with `source = logo` or `list`; brand as a slug |
+| AC5 | `nav_primary_click` | Missing | none | Generic nav tag; no menu_open on these | Push from direct links (Book Exam, and Eye Exams if it navigates) |
+| AC6 | `nav_mobile_menu_toggle` | Missing | Name differs from sheet | Generic nav tag | Push in hamburger and close handlers; make hamburger a `<button>` |
+| AC7 | `nav_mobile_level_open`, `nav_mobile_back` | Missing | none | Generic nav tag | Push in drill-down and back handlers |
+| AC8 | `nav_utility_click` | Missing (old Find a Store tags dead) | `auth_state` not in GTM data layer | Retire dead Find a Store click tags | Push with icon and `auth_state` from the Commerce session |
+| AC9 | `nav_search_open`, `nav_search_submit` | Missing; `site_search` leaks full term | Redirect path skips results page | Remove `search_query` and redact `q` from `page_location` / `query_parameters` | Push on open and on submit (before redirect) with `term_length` and `result_type` |
+| AC10 | `nav_nearest_store_view`, `_click` | Not testable | Card not built | Generic nav tag | Build card; push view once per menu open; push click with `store_id` |
+| AC11 | `nav_location_permission` | Missing | none | Generic nav tag | Push in geolocation success and error callbacks (see spec for "dismissed") |
+
+## 4. Best-practice review of the proposed schema
+
+What is good: one `nav_` prefix, snake_case, parameters instead of dozens of event names, and an explicit no-PII rule for search.
+
+Recommended changes before build:
+
+1. **Fix the name mismatch.** Use `nav_mobile_menu_toggle` everywhere (story AC6), not `nav_mobile_menu_click`.
+2. **Rename `device` to `nav_layout`** (`desktop` / `mobile`). GA4 already records device category; what analysts need is which header layout was rendered, which can differ from the device (for example a tablet in landscape gets the desktop menu).
+3. **Separate the key from the text.** Send `label` as a stable snake_case key (`cat_eye`, `schedule_exam`) and, optionally, `link_text` as the visible text. Copy changes then don't break reports, which matters because AC5 says "Schedule Exam" and the live button says "Book Exam".
+4. **Standard parameters on every nav event:** `nav_layout`, `nav_area` (`header`, `mega_menu`, `mobile_drawer`, `footer`), `page_type`, `auth_state`. These make every event filterable without joins.
+5. **Destination as `link_url`** (path plus query, never the full URL with tracking parameters), so it lines up with GA4's enhanced-measurement naming.
+6. **Search privacy end to end.** AC9 keeps the term out of the event, but today the term still reaches GA4 through `page_location` and the `query_parameters` parameter on the results page, and through `search_query` on `site_search`. Redact `q` in GTM, or send search terms only to an approved, consented destination.
+7. **Add the events the spec misses:**
+   - `nav_search_suggestion_click` (Live Search popover suggestions and "View All Results"), with `position` and `result_type`.
+   - `nav_search_submit` needs `result_type` = `redirect` / `results_page`, because keyword matches skip the results page.
+   - `nav_store_search_submit`: rename the existing `storeLocatorSubmit` push to the new schema (keep the old one until GTM is switched over).
+   - `nav_promo_bar_click` for the top carousel, plus `nav_promo_bar_navigate` if the prev/next arrows matter.
+   - `nav_mobile_group_toggle` for the level 2 accordions (Shape, Type, Top Brands).
+8. **Once-per-open rules in code, not GTM.** AC1 and AC10 say "once"; guard them in the component state so hover-intent or re-renders cannot double count.
+9. **Clear previous values.** GTM's data model merges pushes, so a `group` from one click can leak into the next. Push the whole `nav` object every time (see the spec).
+10. **Custom dimension budget.** The header schema adds about 15 event-scoped parameters (menu, group, label, link_url, brand, source, state, from_label, icon, auth_state, term_length, result_type, store_id, result, nav_layout). That fits inside GA4 standard's 50 event-scoped custom dimensions, but footer and scheduler work will draw on the same budget, so reuse names across features.
+11. **Consent.** Nav events are analytics-only; fire them under the OneTrust performance/analytics group, the same as the GA4 config. No ad pixels need these events, except Bing if media still uses "Main Nav" goals (check before retiring).
+
+## 5. What needs to be done in Tag Management (GTM-MXQ3M2)
+
+| # | Action | Detail |
+|---|---|---|
+| G1 | **Data layer variables** | DLV v2 for `nav.menu`, `nav.group`, `nav.label`, `nav.link_text`, `nav.link_url`, `nav.trigger`, `nav.brand`, `nav.source`, `nav.state`, `nav.from_label`, `nav.icon`, `nav.auth_state`, `nav.term_length`, `nav.result_type`, `nav.store_id`, `nav.result`, `nav.layout`, `nav.area`, `page.type`. |
+| G2 | **One trigger** | Custom Event, regex `^nav_`, "use regex matching". (Add `^footer_` when the footer story is built.) |
+| G3 | **One GA4 event tag** | Event name `{{Event}}`, parameters from G1, through a shared GA4 Event Settings variable. The container already uses this pattern for `insurance_` events (tag with event name `{{Event}}`), so this is consistent. |
+| G4 | **GA4 admin** | Register the event-scoped custom dimensions from G1 (only the ones reported on), and mark none of the nav events as key events. |
+| G5 | **Retire dead tags** | Pause, then delete after one release: `main_nav_click` + Bing Main Nav (dead selector); `find_a_store_click`, the `/store-locations` branch of `find_a_store`, + Bing Find a Store click (dead URL). Keep `find_a_store_submit` until `nav_store_search_submit` is live, then point it at the new event. |
+| G6 | **Search privacy** | Remove `search_query = {{Page Query}}` from `site_search`; redact `q` from `page_location` (GA4 config `page_location` override) and from `query_parameters` on `page_view`, or replace `query_parameters` with an allowlist (utm_*, gclid, msclkid). |
+| G7 | **Fix page context** | `page_view.store_number` and every trigger on `{{DL - pageType}}` (`campaign_click`, `prodstory_click`, `plp_click`, part of `pdp_click`) read keys the EDS site no longer pushes. Either read them from the code push in C2, or add a variable that reads `adobeDataLayer` page context. |
+| G8 | **Clean up listeners** | Version 382 installs 14 link-click and about 40 click listeners on every page, mostly tied to old markup. Remove the ones whose tags are retired. |
+| G9 | **Data centralizer** | Add the centralizer tag (or sGTM client) to the same `^nav_` trigger so the backend gets identical events, as in the tag strategy plan. |
+| G10 | **QA** | GTM Preview + GA4 DebugView using the test cases in [datalayer-spec.md](./datalayer-spec.md); publish only after every AC passes on desktop and mobile. |
+
+## 6. What needs to be done in code (EDS header blocks on Adobe Commerce)
+
+The header is rendered by EDS blocks in the storefront repository (`blocks/header/header.js`, `blocks/navigation/navigation.js`, `blocks/header-search/header-search.js`, `blocks/header-myaccount`, `blocks/header-favorite-icon`, `blocks/commerce-mini-cart`), not by Magento PHP templates. That is where the pushes go. The Magento back end only needs to supply the signed-in state and store data that the front end already reads.
+
+| # | Action | Detail |
+|---|---|---|
+| C1 | **Shared helper** | Add `scripts/analytics.js` with `pushNav(event, params)`, which adds `nav_layout`, `nav_area`, `page_type`, `auth_state` and clears the previous `nav` object. Code in the spec. |
+| C2 | **Page context before GTM** | In `scripts.js`, push `{ page: { type, brand }, user: { auth_state }, store: { number } }` before the GTM snippet runs, so `page_view` and G7 get values. |
+| C3 | **Desktop menu** (`navigation.js`) | `nav_menu_open` on open (once per open, with trigger); `nav_menu_link_click` for column links; `nav_menu_cta_click` for "Shop all ..."; `nav_promo_click` for the promo tile; `nav_brand_click` for brand items. Add `data-nav-menu`, `data-nav-group`, `data-nav-label` attributes from the authored content so keys are stable. |
+| C4 | **Primary links** (`header.js`) | `nav_primary_click` for Book Exam and any top-level item that navigates without a menu. |
+| C5 | **Mobile drawer** (`header.js` / `navigation.js`) | `nav_mobile_menu_toggle` open/close, `nav_mobile_level_open`, `nav_mobile_back`, `nav_mobile_group_toggle`. Change the hamburger from `<p>` to `<button aria-expanded aria-controls aria-label="Menu">` (also an accessibility fix). |
+| C6 | **Utility icons** | `nav_utility_click` from Find a Store, Favorites, Account (`header-myaccount`) and Cart (`commerce-mini-cart`) with `icon` and `auth_state`. |
+| C7 | **Search** (`header-search.js`) | `nav_search_open` on open; `nav_search_submit` with `term_length` and `result_type` **before** `searchRedirect()` navigates; `nav_search_suggestion_click` on suggestion and "View All Results" clicks. Never push the term. |
+| C8 | **Store and location** (`header.js`) | Replace the bare `storeLocatorSubmit` push with `nav_store_search_submit` (keep both during the switch-over); push `nav_location_permission` from the geolocation callbacks. |
+| C9 | **Nearest store card** | Build per Figma; push `nav_nearest_store_view` once per menu open (`state` = `card` or `prompt`), `nav_nearest_store_click` with `store_id`. |
+| C10 | **Load GTM once** | `scripts.js` appends `gtm.js` directly and also injects the standard GTM snippet, so the page requests `gtm.js?id=GTM-MXQ3M2` twice. Keep only the standard snippet. |
+
+## 7. Evidence
+
+- GTM container: `https://www.googletagmanager.com/gtm.js?id=GTM-MXQ3M2`, version 382, 185 tags, 104 rules, decoded on 2026-12-09. Relevant tags: `main_nav_click` (trigger `{{Click Element}} matches CSS li.yCmsComponent.nav__link--secondary a`), `find_a_store_click` (`{{Click URL}} contains /store-locations`), `site_search` (`Page URL contains /catalogsearch/result/?`, param `search_query = {{Page Query}}`), `page_view` (`store_number = {{DL storeNumber}}`, `query_parameters = {{Page Query}}`), generic `{{Event}}` tag on `^insurance_`.
+- `blocks/header/header.js`: the only `dataLayer` push is `{event: 'storeLocatorSubmit'}`; the "use my location" flow calls `navigator.permissions.query({name:'geolocation'})` and `navigator.geolocation.getCurrentPosition` with no analytics.
+- `blocks/header-search/header-search.js`: `searchRedirect()` checks `/searchpages.json` and redirects keyword matches to a page; otherwise goes to `/catalogsearch/result/?q=...`.
+- `scripts/scripts.js`: builds a `gtm.js` script element and also injects the standard snippet.
+- Live selector checks: `li.yCmsComponent.nav__link--secondary a` = 0 matches; `a[href*="/store-locations"]` = 0 matches.
