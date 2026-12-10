@@ -29,3 +29,4 @@ Check new work against the [review checklist](./standards/README.md#review-check
 | Brand | Feature | Folder |
 |---|---|---|
 | Eyeglass World | Header and navigation analytics | [egw/header-navigation-analytics](./egw/header-navigation-analytics) |
+| Eyeglass World | GTM container review (GTM-MXQ3M2) | [egw/gtm-container-review](./egw/gtm-container-review) |

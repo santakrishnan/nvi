@@ -142,6 +142,8 @@ The sheet has 25 events: 16 header and mobile-nav events and 9 footer events. Al
 
 ## 5. What needs to be done in Tag Management (GTM-MXQ3M2)
 
+A review of the whole container (privacy, broken and duplicate tags) is in [../gtm-container-review](../gtm-container-review/README.md).
+
 | # | Action | Detail |
 |---|---|---|
 | G1 | **Data layer variables** | DLV v2 for `menu`, `group`, `label`, `link_text`, `link_url`, `trigger`, `product_brand`, `source`, `state`, `from_label`, `icon`, `auth_state`, `term_length`, `result_type`, `store_id`, `result`, `nav_layout`, `nav_area`, `page_type`. |
