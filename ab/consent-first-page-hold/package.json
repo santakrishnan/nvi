@@ -1,0 +1,11 @@
+{
+  "name": "ab-consent-first-page-hold",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node consent-loadtest.mjs"
+  },
+  "dependencies": {
+    "playwright": "^1.49.0"
+  }
+}
