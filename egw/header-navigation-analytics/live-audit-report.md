@@ -28,9 +28,7 @@ The only header interaction that reaches GA4 today is the Find a Store dropdown'
 
 Because the EDS header has no stable IDs, classes or data attributes (links have empty `class`, the hamburger is a `<p>`, and menu triggers are `<div>`s), any GTM-only DOM scraping would break as easily as the three tags above. **The recommended approach is for the header code to push named events to `dataLayer`, and for GTM to own the routing to GA4, the data centralizer and media.**
 
-## 2. What we tested and what fired
-
-**Screenshots of every step, with an on-page log of the data layer events and GA4 hits, are in [evidence/](./evidence/README.md).**
+## 2. Header interactions tested on the live site and what fired
 
 Desktop: we opened menus with real clicks, then ran each header element's own click handler with navigation suppressed, so GTM's listeners received the event without leaving the page. Mobile: real taps in the 375 px drawer. GA4 network hits were captured by `analytics.google.com/g/collect` request inspection.
 
@@ -79,11 +77,11 @@ Page load (home and category page): `page_view` fires from GTM with `path`, `cle
 
 ## 4. Best-practice review of the proposed schema
 
-What is good: one `nav_` prefix, snake_case, parameters instead of dozens of event names, and an explicit no-PII rule for search.
+The event schema in the spreadsheet is a good base. It uses one `nav_` prefix for all header events, lowercase snake_case names, a few events with parameters (rather than a separate event for every link) and a rule to keep the search term out of analytics. This section suggests how to make it more reliable to report on: changes to the spreadsheet's events (4.1), extra events worth adding (4.2) and implementation rules (4.3).
 
-### 4.1 Recommended schema changes and why
+### 4.1 Changes we recommend to the spreadsheet's events
 
-Each change below is a recommendation, not a requirement. The "If kept as is" column says what it costs to leave the sheet unchanged.
+The spreadsheet's events would work as written. These ten changes avoid problems in reporting later. For each one, the table says what to change, why, and what it costs to leave the spreadsheet as it is.
 
 | # | Change | Why we recommend it | If kept as is |
 |---|---|---|---|
@@ -100,29 +98,31 @@ Each change below is a recommendation, not a requirement. The "If kept as is" co
 
 ### 4.2 Other tags to add, compared with industry practice
 
-These go beyond the spreadsheet. They're based on GA4's recommended events (which feed built-in reports) and on what retail sites usually measure in a header and footer. They're listed by value; S11 to S13 are the ones we'd add to this story.
+These go beyond the spreadsheet. They're based on GA4's recommended events, which feed GA4's built-in reports, and on what retail sites usually measure in a header. They're listed by value; S11 and S12 are the ones we'd add to this story.
 
 | # | Add | Why | Where |
 |---|---|---|---|
 | S11 | **`view_promotion` and `select_promotion`** for the mega-menu promo tiles and the top promo bar, with `promotion_id`, `promotion_name`, `creative_name`, `creative_slot` (for example `mega_menu_glasses`, `promo_bar_2`) | These are GA4's recommended ecommerce events, so promotion clicks, impressions and click-through rate appear in GA4's built-in promotion reports and flow to Google Ads. `nav_promo_click` alone has no impressions, so you can't compute click-through rate. Send `select_promotion` alongside `nav_promo_click` / `nav_promo_bar_click`, or instead of them. | Code (impression once per menu open / slide shown) + GTM (GA4 ecommerce tag) |
-| S12 | **`footer_view`**, once per page, when the footer scrolls into view | Gives the denominator for footer click-through rate. Without it a footer link "doing badly" may just mean few people scroll that far. GA4's 90% `scroll` event is only a rough proxy. | Code (IntersectionObserver) or GTM Element Visibility trigger on `footer` |
-| S13 | **`view_cart`** when the cart icon opens the mini-cart drawer, with `items` and `value` | Recommended GA4 event; the cart icon is the main commerce entry in the header and today only a generic click is seen. | Code (`commerce-mini-cart` block) |
-| S14 | **`login` and `sign_up`** (recommended events, with `method`) on success | Completes the AC8 funnel: account icon, then a successful sign-in. The current container only has form-submit and URL-based tags (`sign_in_attempt`, `create_account`). | Code or Commerce confirmation push |
-| S15 | **`footer_social_click`** (`network`) and **`privacy_center_open`** | The sheet's `footer_link_click` sections don't cover the social icons or the "Privacy Center" link, which opens the OneTrust panel (`href="#"`) and is not a normal link. Privacy-center opens are worth counting for the privacy team. | Code |
-| S16 | **Decision on GA4 site search** (`view_search_results` with `search_term`) | GA4's site-search reports need `search_term`. AC9 keeps the term out of nav events, which is right, but it means EGW has no search-term reporting at all. If Legal allows, send the term only on `view_search_results`, with a redaction step for emails and long numbers; otherwise accept that gap. | Decision first, then GTM |
-| S17 | **User properties** `auth_state` and `preferred_store` | User-scoped values let every report be split by signed-in customers and home store without adding parameters to each event. | GTM (Google tag config settings) from the C2 page-context push |
+| S12 | **`view_cart`** when the cart icon opens the mini-cart drawer, with `items` and `value` | Recommended GA4 event; the cart icon is the main commerce entry in the header and today only a generic click is seen. | Code (`commerce-mini-cart` block) |
+| S13 | **`login` and `sign_up`** (recommended events, with `method`) on success | Completes the AC8 funnel: account icon, then a successful sign-in. The current container only has form-submit and URL-based tags (`sign_in_attempt`, `create_account`). | Code or Commerce confirmation push |
+| S14 | **Decision on GA4 site search** (`view_search_results` with `search_term`) | GA4's site-search reports need `search_term`. AC9 keeps the term out of nav events, which is right, but it means EGW has no search-term reporting at all. If Legal allows, send the term only on `view_search_results`, with a redaction step for emails and long numbers; otherwise accept that gap. | Decision first, then GTM |
+| S15 | **User properties** `auth_state` and `preferred_store` | User-scoped values let every report be split by signed-in customers and home store without adding parameters to each event. | GTM (Google tag config settings) from the C2 page-context push |
 
-### 4.3 Other best-practice points
+### 4.3 Implementation rules
 
-1. **Search privacy end to end.** AC9 keeps the term out of the event, but today the term still reaches GA4 through `page_location` and the `query_parameters` parameter on the results page (verified with `q=tortoise`). Redact `q` in GTM (G6), or send search terms only to an approved, consented destination.
-2. **Once-per-open rules in code, not GTM.** AC1 and AC10 say "once"; guard them in the component state so hover-intent or re-renders cannot double count.
-3. **Clear previous values.** GTM's data model merges pushes, so a `group` from one click can leak into the next. Every push resets all nav keys to `undefined` (the `RESET` object in the spec's `pushNav()`).
-4. **Custom dimension budget.** The header schema adds about 15 event-scoped parameters (menu, group, label, link_url, brand, source, state, from_label, icon, auth_state, term_length, result_type, store_id, result, nav_layout). That fits inside GA4 standard's 50 event-scoped custom dimensions, but footer and scheduler work will draw on the same budget, so reuse names across features.
-5. **Consent.** Nav events are analytics-only; fire them under the OneTrust performance/analytics group, the same as the GA4 config. No ad pixels need these events, except Bing if media still uses "Main Nav" goals (check before retiring).
+These rules apply to every header event, whichever schema changes are accepted.
+
+| # | Rule | Why | Reference |
+|---|---|---|---|
+| R1 | **Keep the search term out of GA4 completely.** Beyond leaving it out of `nav_search_submit` (AC9), remove `q` from `page_location` and `query_parameters` on the results page. | Search boxes collect emails, phone numbers and names, and Google's terms don't allow personal data in GA4. Today the term still reaches GA4 through the results page URL (we saw `q=tortoise`). | [Google: avoid sending PII](https://support.google.com/analytics/answer/6366371), [GA4 data redaction](https://support.google.com/analytics/answer/13544947); action G6 |
+| R2 | **Count "once" in the code.** AC1 (menu open) and AC10 (nearest store shown) say "once"; the component should remember it has already sent the event for that open. | GTM can't tell a real second open from a re-render, so a GTM-side rule would over- or under-count. | Story AC1, AC10 |
+| R3 | **Reset parameters on every push.** Each push sets every nav parameter it doesn't use to `undefined`. | GTM merges pushes into one data model, so a `menu` from one click would otherwise appear on the next event. | [GTM data layer guide](https://developers.google.com/tag-platform/tag-manager/datalayer); `pushNav()` in the spec |
+| R4 | **Register only the parameters you report on.** The header adds about 15 event-scoped parameters. | A standard GA4 property allows 50 event-scoped custom dimensions, shared with every other feature (scheduler, checkout), and an event can carry at most 25 parameters. | [GA4 custom dimension limits](https://support.google.com/analytics/answer/12229528), [event collection limits](https://support.google.com/analytics/answer/9267744) |
+| R5 | **Let GTM handle consent.** The code always pushes the events; GTM sends them to GA4 only when OneTrust's analytics group is granted. Check whether any media goal still uses the Bing "Main Nav" event before retiring it. | One consent rule in one place, as the NV Data Layer Implementation Standard requires. | [Google consent mode](https://developers.google.com/tag-platform/security/concepts/consent-mode); NV standard, "Consent Mode Requirements" |
 
 ### 4.4 How far the proposal is from the original sheet
 
-The sheet has 25 events: 16 header and mobile-nav events and 9 footer events. All 25 names are kept except one rename, nothing is removed, and 4 header events are added. The full list is on the **Deviation from Sheet** tab of the spreadsheet.
+This report covers the spreadsheet's 16 header and mobile-navigation events. The spreadsheet's footer events are out of scope. All 16 names are kept except one rename, nothing is removed, and 4 events are added. The full list is on the **Deviation from Sheet** tab of the spreadsheet.
 
 | Change | Count | Events |
 |---|---|---|
@@ -131,14 +131,13 @@ The sheet has 25 events: 16 header and mobile-nav events and 9 footer events. Al
 | Renamed | 1 | `nav_mobile_menu_click` becomes `nav_mobile_menu_toggle`, the name in story AC6 |
 | Added | 4 | `nav_mobile_group_toggle`, `nav_search_suggestion_click`, `nav_store_search_submit`, `nav_promo_bar_click` |
 | Removed | 0 | |
-| Footer, not reworked yet | 9 | Names unchanged; the common-parameter changes apply when the footer is specified |
 
 **Common parameters on every event:**
 - `device` is replaced by `nav_layout`.
 - `brand` and `page_type` are added, as the NV standard requires.
 - `nav_area` and `auth_state` are added.
 
-**Proposed but not yet in the spec:** S11 to S17 (section 4.2) would add `view_promotion`, `select_promotion`, `footer_view`, `view_cart`, `login`, `sign_up`, `footer_social_click`, `privacy_center_open` and user properties, once they are approved.
+**Proposed but not yet in the spec:** S11 to S15 (section 4.2) would add `view_promotion`, `select_promotion`, `view_cart`, `login`, `sign_up` and user properties, once they are approved.
 
 ## 5. What needs to be done in Tag Management (GTM-MXQ3M2)
 
@@ -147,7 +146,7 @@ A review of the whole container (privacy, broken and duplicate tags) is in [../g
 | # | Action | Detail |
 |---|---|---|
 | G1 | **Data layer variables** | DLV v2 for `menu`, `group`, `label`, `link_text`, `link_url`, `trigger`, `product_brand`, `source`, `state`, `from_label`, `icon`, `auth_state`, `term_length`, `result_type`, `store_id`, `result`, `nav_layout`, `nav_area`, `page_type`. |
-| G2 | **One trigger** | Custom Event, regex `^nav_`, "use regex matching". (Add `^footer_` when the footer story is built.) |
+| G2 | **One trigger** | Custom Event, regex `^nav_`, "use regex matching". |
 | G3 | **One GA4 event tag** | Event name `{{Event}}`, parameters from G1, through a shared GA4 Event Settings variable. The container already uses this pattern for `insurance_` events (tag with event name `{{Event}}`), so this is consistent. |
 | G4 | **GA4 admin** | Register the event-scoped custom dimensions from G1 (only the ones reported on), and mark none of the nav events as key events. |
 | G5 | **Retire dead tags** | Pause, then delete after one release: `main_nav_click` + Bing Main Nav (dead selector); `find_a_store_click`, the `/store-locations` branch of `find_a_store`, + Bing Find a Store click (dead URL). Keep `find_a_store_submit` until `nav_store_search_submit` is live, then point it at the new event. |
@@ -156,7 +155,7 @@ A review of the whole container (privacy, broken and duplicate tags) is in [../g
 | G8 | **Clean up listeners** | Version 382 installs 14 link-click and about 40 click listeners on every page, mostly tied to old markup. Remove the ones whose tags are retired. |
 | G9 | **Data centralizer** | Add the centralizer tag (or sGTM client) to the same `^nav_` trigger so the backend gets identical events, as in the tag strategy plan. |
 | G10 | **QA** | GTM Preview + GA4 DebugView using the test cases in [datalayer-spec.md](./datalayer-spec.md); publish only after every AC passes on desktop and mobile. |
-| G11 | **Baseline now (optional quick win, temporary under the NV standard; see 9.3)** | Add AB's generic `link_click` (`click_text`, `click_url`) plus a `link_area` variable (header / footer) to EGW so a pre-redesign baseline starts collecting before the code work ships (see section 7). Build steps: [gtm-setup-guide.md](./gtm-setup-guide.md), Part B. |
+| G11 | **Baseline now (optional quick win, temporary under the NV standard; see 9.1)** | Add AB's generic `link_click` (`click_text`, `click_url`) plus a `link_area` variable to EGW so a pre-redesign baseline starts collecting before the code work ships (see section 7). Build steps: [gtm-setup-guide.md](./gtm-setup-guide.md), Part B. |
 
 ## 6. What needs to be done in code (EDS header blocks on Adobe Commerce)
 
@@ -164,8 +163,8 @@ The header is rendered by EDS blocks in the storefront repository (`blocks/heade
 
 | # | Action | Detail |
 |---|---|---|
-| C1 | **Shared helper** | Add `scripts/analytics.js` with `pushNav(event, params)`, which adds `nav_layout`, `nav_area`, `page_type`, `auth_state` adds `brand` and `page_type` (required by the NV Data Layer Implementation Standard) and resets the previous nav keys. Code in the spec. |
-| C2 | **Page context before GTM** | In `scripts.js`, push `{ page: { type, brand }, user: { auth_state }, store: { number } }` before the GTM snippet runs, so `page_view` and G7 get values. |
+| C1 | **Shared helper** | Add `scripts/analytics.js` with `pushNav(event, params)`, which adds `brand` and `page_type` (required by the NV Data Layer Implementation Standard), `nav_layout`, `nav_area` and `auth_state`, and resets the previous nav keys. Code in the spec. |
+| C2 | **Page context before GTM** | In `scripts.js`, push `brand`, `page_type`, `auth_state` and `store_id` before the GTM snippet runs, so `page_view` and G7 get values. |
 | C3 | **Desktop menu** (`navigation.js`) | `nav_menu_open` on open (once per open, with trigger); `nav_menu_link_click` for column links; `nav_menu_cta_click` for "Shop all ..."; `nav_promo_click` for the promo tile; `nav_brand_click` for brand items. Add `data-nav-menu`, `data-nav-group`, `data-nav-label` attributes from the authored content so keys are stable. |
 | C4 | **Primary links** (`header.js`) | `nav_primary_click` for Book Exam and any top-level item that navigates without a menu. |
 | C5 | **Mobile drawer** (`header.js` / `navigation.js`) | `nav_mobile_menu_toggle` open/close, `nav_mobile_level_open`, `nav_mobile_back`, `nav_mobile_group_toggle`. Change the hamburger from `<p>` to `<button aria-expanded aria-controls aria-label="Menu">` (also an accessibility fix). |
@@ -175,22 +174,21 @@ The header is rendered by EDS blocks in the storefront repository (`blocks/heade
 | C9 | **Nearest store card** | Build per Figma; push `nav_nearest_store_view` once per menu open (`state` = `card` or `prompt`), `nav_nearest_store_click` with `store_id`. |
 | C10 | **Load GTM once** | `scripts.js` appends `gtm.js` directly and also injects the standard GTM snippet, so the page requests `gtm.js?id=GTM-MXQ3M2` twice. Keep only the standard snippet. |
 
-## 7. Reference: what National Vision already tracks (NVI corporate site and America's Best)
+## 7. Reference: what America's Best tracks today
 
-The event dictionary asks to "confirm against NVI current header and footer tracking". We tested the corporate site and the sister brand on 2026-12-09 with the same method. Screenshots are in [evidence/](./evidence/README.md#nvi-corporate-site-wwwnationalvisioncom-gtm-plg6l8-v55-ga4-g-xwp23frhml).
+America's Best runs the same EDS and Adobe Commerce header as Eyeglass World, so we tested it on 2026-12-09 with the same method to see whether there's existing header tracking to reuse.
 
-| Site | GTM / GA4 | Platform | Header tracking today | Footer tracking today |
-|---|---|---|---|---|
-| **nationalvision.com** (NVI corporate) | GTM-PLG6L8 v55 / G-XWP23FRHML | Separate CMS (not EDS / Commerce) | **Works.** `main_nav_click` (any link in `.logo_and_nav`), `blue_nav_click` (utility bar `.util`), `search_submit` (search button; term not sent). Parameters are UA-style `category`, `action` ("Click to <url>"), `label` (link text), `page`. | Internal links: **nothing**. External links: generic `outbound_link`. Also generic `click_to_call`, `click_to_email`, `pdf_download`, `button_click` (links with class `btn`). |
-| **americasbest.com** | GTM-58BB9B v840 / G-T37KZ2G2LQ | Same EDS + Adobe Commerce header as EGW | Menu open, mobile drawer, search open: **nothing**. Every link click: generic **`link_click`** with `click_text` and `click_url`. AB's own `main_nav_click` and `find_a_store_click` are dead for the same reasons as EGW's (selector and URL match 0 elements). | Generic `link_click` on every footer link. No footer-specific events. |
-| **eyeglassworld.com** | GTM-MXQ3M2 v382 / G-C2W8RN4B60 | EDS + Adobe Commerce | Nothing (section 2). | Nothing: no footer tag and no generic link tag. The desktop footer has no email signup field. |
+| Site | GTM / GA4 | Header tracking today |
+|---|---|---|
+| **americasbest.com** | GTM-58BB9B v840 / G-T37KZ2G2LQ | Menu open, mobile drawer, search open: **nothing**. Every link click: generic **`link_click`** with `click_text` and `click_url`. AB's own `main_nav_click` and `find_a_store_click` are dead for the same reasons as EGW's (the selector and URL match 0 elements). |
+| **eyeglassworld.com** | GTM-MXQ3M2 v382 / G-C2W8RN4B60 | Nothing (section 2), and no generic link tag. |
 
-What this means for the "Validated NVI Event (Current naming)" column:
+What this means:
 
-1. **There is no shared NV header/footer schema today.** The corporate site uses UA-style `main_nav_click` / `blue_nav_click` with category/action/label; AB uses one generic `link_click`; EGW has nothing working. None of them track menu opens, mobile drawer steps, search open, location permission or the nearest-store card, so those `nav_` events are new everywhere.
-2. **Closest existing names to keep for continuity:** `main_nav_click` (NVI, also the name of the dead tag on AB and EGW), `search_submit` (NVI), `link_click` with `click_text` / `click_url` (AB), `outbound_link` (NVI). The spreadsheet now lists these per row.
-3. **Quick win for the baseline the story asks for.** AB already collects a usable pre-redesign baseline through `link_click`; EGW collects nothing. Adding the same generic `link_click` tag to EGW now (plus a GTM variable that sets `link_area` = header / footer from the clicked element's position in the page) would give EGW months of baseline before the `nav_` events go live. Retire it once the `nav_` events cover the same clicks.
-4. **Recommendation stays the same:** keep the `nav_` / `footer_` schema for the redesign, and record in the dictionary which old name each event replaces (`main_nav_click`, `blue_nav_click`, `link_click`), so reports can stitch old and new data together.
+1. **There is no working header schema to keep.** Neither site tracks menu opens, mobile drawer steps, search open, location permission or the nearest-store card, so those `nav_` events are new on both.
+2. **Closest existing names for continuity:** `main_nav_click` (the dead tag on both sites) and AB's `link_click` with `click_text` / `click_url`.
+3. **Quick win for the baseline the story asks for.** AB already collects a usable pre-redesign baseline through `link_click`; EGW collects nothing. Adding the same generic `link_click` tag to EGW now (G11), with a `link_area` variable that says whether the link was in the header, gives EGW a baseline before the `nav_` events go live. Retire it once the `nav_` events cover the same clicks.
+4. **Recommendation stays the same:** use the `nav_` schema for the redesign, and record in the dictionary which old name each event replaces (`main_nav_click`, `link_click`), so reports can join old and new data.
 
 ## 8. Recommendations from the site's own JavaScript
 
@@ -210,56 +208,16 @@ We read the JavaScript the live site serves (`scripts/scripts.js`, `scripts/dela
 | J10 | **Menus open on click and keyboard only.** `header.js` registers click (18) and keydown (18) listeners and no mouseenter / mouseover. | `trigger` values for `nav_menu_open` are `click` and `keyboard`; `hover` is removed from the spec. | Low |
 | J11 | **Search waits on a network lookup before redirecting.** `searchRedirect()` fetches `/searchpages.json`, then redirects or falls back to `/catalogsearch/result/`. | Push `nav_search_submit` before the `await`, then set `result_type` from the lookup result, as in the spec example. | Medium |
 
-## 9. Alignment with the NV Data Layer Implementation Standard
+## 9. Open points
 
-Checked against [Data Layer Implementation Standard](../../standards/data-layer-implementation-standard.pdf) (last updated 17 Nov 2026).
+These points come from checking the plan against the [NV Data Layer Implementation Standard](../../standards/data-layer-implementation-standard.pdf).
 
-### 9.1 Where this PR already matches
+### 9.1 Exception to agree
 
-| Standard says | This PR |
-|---|---|
-| Lowercase snake_case event names | All `nav_` events, `link_click`, the S11 to S17 additions. |
-| All interactions reach GTM through the `dataLayer`; no CSS selectors, HTML scraping or URL patterns except as temporary legacy accommodations | Core recommendation: code pushes `nav_` events, and the dead selector tags (`main_nav_click`, `find_a_store_click`) are retired (G-actions). |
-| Every GTM trigger references a `dataLayer` event | `CE - nav_ events` custom-event trigger. |
-| Push events regardless of consent; consent belongs to OneTrust, Consent Mode and GTM | Same as J8: no consent checks in `pushNav()`. |
-| Same event structure across brands | Same as J5: one shared header codebase for AB, EGW and Military Optical. |
-| QA in GTM Preview, GA4 DebugView and the console | Test cases T1 to T13 and the guide's Preview steps. |
+- **G11 `link_click`** is a GTM link-click trigger (DOM based). Under the standard it is a temporary accommodation: use it only as a pre-redesign baseline and remove it once the `nav_` events ship.
 
-### 9.2 Changed in this PR to match
-
-| Standard says | Before | Now |
-|---|---|---|
-| Flat parameters at the top level of the push (all examples) | Parameters nested in a `nav` object (`nav.menu`) | Flat keys (`menu`, `label`, ...). GTM variables and the import file are renamed to match. |
-| Every custom event carries `event`, `brand`, `page_type` | `brand` and page type only in a separate page-context push | `pushNav()` adds `brand` and `page_type` to every event. |
-| Standard brand values (`eyeglass_world`, `americas_best`, `military_optical`, ...) | `egw` | `getBrand()` maps the site's brand meta value to the standard value. |
-| `brand` means the NV brand | `brand` was the eyewear brand on `nav_brand_click` | Renamed to `product_brand`. |
-| `store_id` (scheduler example) | `store.number` | `store_id`. |
-
-### 9.3 Exceptions to agree
-
-- **G11 `link_click`** is a GTM link-click trigger (DOM based). Under the standard it is a temporary accommodation: use it only as a pre-redesign baseline and remove it once the `nav_` and footer events ship.
-
-### 9.4 Suggested additions to the standard
-
-These came up in this audit and the standard doesn't cover them yet:
-
-1. **A privacy rule.** Never push email, name, phone, address, search terms, precise location or health identifiers, and keep them out of URLs that GA4 and pixels receive. The live site has both problems today (J1, J2).
-2. **Clearing values.** GTM keeps flat keys between pushes, so a `menu` from one event can appear on the next. Require every push to reset the keys it doesn't set (as `pushNav()` does), or use a single wrapper object per event family.
-3. **A page-context push before GTM loads** with `brand`, `page_type`, `auth_state` and `store_id`, so `page_view` and every trigger can use them. Today the GTM data layer has none of these (J7).
-4. **Navigation, footer and site search events.** The standard covers ecommerce, scheduler and wizard only. The `nav_` family here, the footer events and `search` could become a "Site navigation" section.
-5. **GA4 recommended events and limits.** Use GA4's own names where they fit (`view_item_list`, `select_item`, `remove_from_cart`, `add_shipping_info`, `add_payment_info`, `view_promotion`, `select_promotion`, `login`, `sign_up`, `search`) and an `items[]` array on all ecommerce events. Note the limits: event names up to 40 characters, up to 25 parameters per event, values up to 100 characters, 50 event-scoped custom dimensions per property.
-6. **One store key.** The standard's examples use both `store_id` and `location_id`. Pick one (this PR uses `store_id`).
-
-### 9.5 Things to confirm against the live sites
+### 9.2 Things to confirm
 
 - **Scheduler names.** The live AB and EGW scheduler apps push `schedulerPageChange` with a `stateName` (checked 2026-12-08), not the standard's `scheduler_start` ... `scheduler_complete`. That is a gap outside this header story.
 - **Ecommerce event source.** The standard says Adobe Commerce pushes ecommerce events through a GTM module's observers. The EGW storefront pages are rendered by Edge Delivery Services with Commerce drop-ins, and the live page shows Adobe's own `adobeDataLayer`. Confirm which code pushes `view_item` and `add_to_cart` to the GTM `dataLayer` on the EDS storefront. We did not test the ecommerce events in this audit.
 - **Change management.** Add the standard's post-deployment steps to the rollout of these events: notify Adswerve (analytics monitoring) and Infinite Roar (Meta CAPI), then check DebugView, Realtime, Consent Mode and the funnels.
-
-## 10. Evidence
-
-- GTM container: `https://www.googletagmanager.com/gtm.js?id=GTM-MXQ3M2`, version 382, 185 tags, 104 rules, decoded on 2026-12-09. Relevant tags: `main_nav_click` (trigger `{{Click Element}} matches CSS li.yCmsComponent.nav__link--secondary a`), `find_a_store_click` (`{{Click URL}} contains /store-locations`), `site_search` (`Page URL contains /catalogsearch/result/?`, param `search_query = {{Page Query}}`), `page_view` (`store_number = {{DL storeNumber}}`, `query_parameters = {{Page Query}}`), generic `{{Event}}` tag on `^insurance_`.
-- `blocks/header/header.js`: the only `dataLayer` push is `{event: 'storeLocatorSubmit'}`; the "use my location" flow calls `navigator.permissions.query({name:'geolocation'})` and `navigator.geolocation.getCurrentPosition` with no analytics.
-- `blocks/header-search/header-search.js`: `searchRedirect()` checks `/searchpages.json` and redirects keyword matches to a page; otherwise goes to `/catalogsearch/result/?q=...`.
-- `scripts/scripts.js`: builds a `gtm.js` script element and also injects the standard snippet.
-- Live selector checks: `li.yCmsComponent.nav__link--secondary a` = 0 matches; `a[href*="/store-locations"]` = 0 matches.
