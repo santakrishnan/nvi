@@ -114,6 +114,15 @@ Build notes (code in the implementation guide):
 - Optional, if Legal wants it: skip setting the cookie when the request's `OptanonConsent` cookie shows `4:0` or `SSPD_BG:0`, or when the `Sec-GPC: 1` header is present.
 - **Cache key:** remove `cjevent` and `cjdata` from the Cloudflare cache key (both EDS and Magento). Each click has a unique `cjevent`, so today every affiliate landing is a cache miss to origin (T4 showed `MISS`).
 
+Options compared (asked 2026-12-15: can the AEM header code set it?):
+
+| Option | Where the code runs | Real HTTP cookie? | Covers EDS landings? | Verdict |
+|---|---|---|---|---|
+| A. Cloudflare Worker / Snippet | CDN edge, before EDS and Magento | Yes | Yes | **Recommended**. EDS behind a customer CDN normally already runs through a Cloudflare Worker, so this is a few lines in an existing script. |
+| B. EDS header JS calls a Magento endpoint (for example `GET /cj/track?cjevent=…`) that answers with `Set-Cookie` | Browser triggers, Magento server sets the cookie | Yes (same host and IP as the page) | Yes, one extra request on landing | **Good alternative** if edge changes are hard. Needs a small Magento controller and must bypass the CDN cache. |
+| C. EDS header JS writes `document.cookie` | Browser only | No | Yes | Not compliant. Safari caps JavaScript cookies at 7 days (24 hours when ITP flags the click-through domain), so later conversions lose attribution. Same as doing it in GTM. |
+| D. Magento only | Magento pages | Yes | **No**: affiliates land on EDS pages | Not enough alone. |
+
 If the infra team cannot run a Worker, the fallback is a Magento plugin/observer for `/checkout/*` **plus** a GTM Custom HTML tag that writes `cje` with JavaScript on EDS landing pages. That fallback does not meet CJ's server-side requirement and will lose Safari attributions beyond 7 days; record it as a known limitation if chosen.
 
 ### 5.2 Site page tag
