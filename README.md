@@ -30,3 +30,5 @@ Check new work against the [review checklist](./standards/README.md#review-check
 |---|---|---|
 | Eyeglass World | Header and navigation analytics | [egw/header-navigation-analytics](./egw/header-navigation-analytics) |
 | Eyeglass World | GTM container review (GTM-MXQ3M2) | [egw/gtm-container-review](./egw/gtm-container-review) |
+| America's Best | Consent first-page hold analysis | [ab/consent-first-page-hold](./ab/consent-first-page-hold) |
+| America's Best | CJ Affiliate tracking integration review | [ab/cj-tracking](./ab/cj-tracking) |
