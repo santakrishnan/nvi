@@ -101,6 +101,51 @@ Phase 2 (separate stories): Magento copies cje onto the order ──► S2S/API 
 cancellations/restatements, and the NV data centralizer.
 ```
 
+### Sequence (as built)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor C as Customer
+    participant P as Affiliate publisher
+    participant CJ as CJ (click + tracking)
+    participant CF as Cloudflare edge (Worker)
+    participant EDS as AEM EDS pages
+    participant M as Magento (cart, checkout, success)
+    participant GTM as GTM-58BB9B
+    participant Q as Magento queue (phase 2)
+
+    C->>P: Clicks affiliate link
+    P->>CJ: Click recorded
+    CJ-->>C: Redirect to americasbest.com/?cjevent=XYZ&cjdata=...
+    C->>CF: GET landing page with cjevent
+    CF->>EDS: Pass request through (cache key ignores cjevent)
+    EDS-->>CF: Cached HTML
+    CF-->>C: HTML + Set-Cookie cje=XYZ (13 months, .americasbest.com, Secure)
+
+    Note over C,GTM: Every page except order success
+    C->>GTM: Page loads GTM
+    GTM->>CJ: Site Page Tag (enterpriseId 1603199, pageType, referringChannel)
+
+    C->>M: Cart and checkout (cje cookie sent with each request)
+    M->>M: Place order 100045
+    M->>M: Phase 2: save cj_event=XYZ on the order
+    M-->>C: /checkout/onepage/success + purchase dataLayer push
+
+    Note over C,GTM: Order success page only, once per order
+    C->>GTM: purchase event
+    GTM->>CJ: Conversion Tag (action 524832, orderId, amount, items, cjeventOrder=XYZ)
+
+    opt Phase 2: concurrent tracking
+        M->>Q: Queue job for order 100045
+        Q->>CJ: New Orders API / S2S (same orderId, cjEvent=XYZ)
+        CJ-->>Q: submissionId (stored on order)
+    end
+
+    CJ->>CJ: De-duplicate on orderId + action + enterprise, attribute to publisher
+    Note over CJ: One commission for order 100045
+```
+
 ### 5.1 The `cje` cookie: set it at the Cloudflare edge
 
 Why the edge:
