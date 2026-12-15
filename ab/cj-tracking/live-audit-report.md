@@ -20,7 +20,7 @@
 | 1. `cje` click-ID cookie | **No** | Landing on `/eyeglasses?cjevent=…` (EDS page) and `/checkout/cart/?cjevent=…` (Magento page) set no `cje` cookie and nothing in localStorage or sessionStorage. |
 | 2a. Site page tag | **No** | No request to `mczbf.com`, `emjcd.com`, `sjwoe.com`, `cj.dotomi.com` or `*.cj.com`; `window.cj` is undefined; no `#cjapitag` script. |
 | 2b. Conversion tag | **No** | GTM v842 and the Adobe Launch library contain no CJ tag, no CJ IDs (1603199, 524832, 1459550040418), no `cjevent`/`cje` variable. |
-| 3. Concurrent (server-side) tracking | Not observable from the browser | Nothing in the front end refers to it; needs a backend check (Atit/Kamalesh). |
+| 3. Concurrent (server-side) tracking | Not observable from the browser | Nothing in the front end refers to it; needs a backend check (Atit/Kamalesh). What it is, how to build and test it: [concurrent-tracking.md](./concurrent-tracking.md). |
 | 4. Product feed, cancellations, restatements | Not observable | Out of scope for 111880 per the story. |
 
 The same scan of the EGW, DCL and nationalvision.com GTM containers found **no CJ code either**, and www.discountcontacts.com with `?cjevent=` set no cookie and loaded no CJ script. So the "older AB setup" mentioned on the CJ call is not live in any published container. It may still exist as **paused tags or unpublished workspace items**, which never appear in the published `gtm.js`; Mrinmay should check the GTM UI (Tags filtered by "cj" / "commission", including paused) before we treat this as a clean build. CJ's own advice is not to reuse old tags anyway, because the IDs above are new.

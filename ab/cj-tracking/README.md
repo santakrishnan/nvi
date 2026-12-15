@@ -5,6 +5,7 @@
 | [story.md](./story.md) | CJ spike 115366 and implementation story 111880 with acceptance criteria |
 | [live-audit-report.md](./live-audit-report.md) | Live check of www.americasbest.com, capability checklist, review of the story and CJ documents, recommended approach, requirements matrix, data layer gaps, staging test plan, open questions |
 | [implementation-guide.md](./implementation-guide.md) | Build guide: Cloudflare Worker for the `cje` cookie, GTM variables, triggers and the two CJ tags, publishing checklist, phase 2 |
+| [concurrent-tracking.md](./concurrent-tracking.md) | What concurrent (server-side) tracking is, CJ's three methods, what to build in Magento, and a step-by-step test guide |
 | [evidence/live-checks-2026-12-15.md](./evidence/live-checks-2026-12-15.md) | Raw results of each browser check |
 | CJ Universal Tag Integration for America's Best Eyecare 11-24-2026.pdf | CJ's AB guide (Enterprise 1603199, Action 524832, Tag 1459550040418) |
 | CJ Universal Tag Integration for Discount Contacts 11-24-2026.pdf | CJ's DCL guide (Enterprise 1603200, Action 524833, Tag 1459572858803) |
