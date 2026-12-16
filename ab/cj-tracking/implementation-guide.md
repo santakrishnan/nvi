@@ -12,6 +12,18 @@ Build guide for the approach recommended in [live-audit-report.md](./live-audit-
 
 Items marked **TBC** depend on the open questions in the report (section 9).
 
+## 0. Two ways to build the tags in GTM
+
+CJ's own GTM guide ([CJ Docs: Google Tag Manager implementation](https://docs.cj.com/docs/google-tag-manager-implementation)) uses a **Community Template Gallery tag, "CJ Affiliate - Universal Tag"**:
+
+| CJ's GTM method | Setting |
+|---|---|
+| Tag #1 "CJ Universal Tag Container" (Custom HTML) | Loads `https://www.mczbf.com/tags/1459550040418/tag.js`. **No trigger**; it runs through tag sequencing. |
+| Tag #2 Site Page Tag (template, Data Type = Page Data) | Company ID `1603199`, Page Type = `{{CJ - Page Type}}`; Additional Tag Settings > Cross Journey Tracking = `{{CJ - Referring Channel}}` (only if CCJ is approved); Tag Sequencing: fire Tag #1 after this tag; trigger all pages, exception = the conversion trigger. |
+| Tag #3 Conversion Tag (template, Data Type = Order Data) | Company ID, Action Tracker ID `524832`, Currency, Order ID, Coupon (empty string if none, not omitted), Whole Order Discount; Advanced > "I would like to track item level data", Product Array = `{{CJ - Items}}` with keys `itemId`, `unitPrice`, `quantity`, `discount`; Tag Sequencing as above; trigger on the confirmation page, **DOM Ready**. |
+
+**Recommended: use CJ's template.** It is the method agreed with CJ on the 24 Nov call, Geoff can troubleshoot it, and GTM's template permissions limit what the code can do. The variables in section 2 are the same for both methods. The Custom HTML tags in section 4 are the fallback if the template is blocked by GTM policy or lacks a field we need (check how the template reads the `cje` cookie for `cjeventOrder` when you add it).
+
 ## 1. Cookie: Cloudflare Worker on `www.americasbest.com/*`
 
 Route: `www.americasbest.com/*` (covers EDS and Magento). The Worker passes the request through unchanged and only adds a `Set-Cookie` when the URL has `cjevent`.

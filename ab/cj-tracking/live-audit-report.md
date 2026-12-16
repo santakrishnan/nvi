@@ -224,6 +224,17 @@ CJ's docs say the conversion tag must fire for affiliate **and** non-affiliate o
 
 **Recommendation:** build the `CJ - Referring Channel` variable in 111880 (small effort), but **only send it once Legal has cleared all-visitor sharing and Marketing confirms they want CCJ**. Until then, keep it off the site page tag.
 
+**References (CJ)**
+
+| Source | What it says about Cross Channel Journey |
+|---|---|
+| CJ AB integration PDF, page 5, "Cross Channel Journey" (in this folder) | Defines CCJ as the full picture of a shopper's journey, all touchpoints before a purchase, including shoppers who did not buy. Requirements: Universal Tag for CJ **and non-CJ** purchases, and the Referring Channel parameter on arrival. |
+| CJ AB integration PDF, page 7, "Site Page Tag Parameters" | `referringChannel` only on the landing page; must be passed to use CCJ insights; values `Affiliate`, `Display`, `Social`, `Search`, `Email`, `Direct_Navigation`. |
+| [CJ Docs: Universal Tag overview](https://docs.cj.com/docs/universal-tag) | Lists Cross-Channel Journey as a Universal Tag benefit: measures every touchpoint before a conversion (Affiliate, Search, Social, Email, Display, Direct) to show the affiliate channel's part in the marketing mix. |
+| [CJ Docs: Universal Tag implementation](https://docs.cj.com/docs/universal-tag-implementation), "Site Page Tag Parameters" and "Conversion Page Tag" | `pageType` drives page segmentation and cross-channel journey tracking; `referringChannel` must use the exact values; the conversion tag must fire on **all** transactions, affiliate and non-affiliate, or CJ's cross-device attribution, cross-channel journey and incrementality reporting are forfeited. |
+| [CJ Docs: Google Tag Manager implementation](https://docs.cj.com/docs/google-tag-manager-implementation), Tag #2 steps 8 and 9 | In CJ's GTM template, CCJ is switched on under Additional Tag Settings > **Cross Journey Tracking**, returning `referringChannel`; "Required for CJ Cross Channel Journey insights". The site page tag feeds CJ's Customer Journey Tool. |
+| [CJ Docs: Consent Signal and Loyalty Exemption](https://docs.cj.com/docs/consent-signal-and-loyalty-exemption) | `window.cj.advertiserConsentStatus` and `cjApi.setAdvertiserConsentStatus()` pass the visitor's consent to the tag; enabled by CJ on request. |
+
 **Talking points for the presentation**
 - CCJ shows whether affiliates *find* customers or just *collect* credit at the end.
 - It costs one GTM variable on our side; the larger question is sending all-visitor data to CJ, which is a Legal call.
