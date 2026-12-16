@@ -67,13 +67,13 @@ The story is well structured and matches CJ's model. Points to tighten before 11
 |---|---|---|---|
 | R1 | **AC1 cookie lifetime** says "at least as long as the referral period" | CJ's AB guide fixes it: **13 months** (`86400*395`), name `cje`, not httpOnly, `Domain=.americasbest.com`, `Secure`. The referral period is enforced by CJ, not the cookie. | Put CJ's exact attributes in AC1. |
 | R2 | **Who sets the cookie on AB** is an open action | AB landing pages are EDS on the CDN (no PHP/app server); Magento only serves `/checkout/*`, `/customer/*` and similar. A Magento-only cookie would miss every affiliate landing on an EDS page, which is nearly all of them. | Decide: **Cloudflare Worker (or Snippet) on `www.americasbest.com/*`** owns the cookie. |
-| R3 | AC2 "page type and referring channel are included where available" | `pageType` is mandatory in CJ's site tag, and `referringChannel` is required for Cross Channel Journey. GTM's data layer has no `page_type` on AB (it only exists in `adobeDataLayer.pageContext.pageType`; same as EGW). | Make `pageType` required, with a mapping table (implementation guide, section 3). Decide if CCJ is wanted; if yes, the site tag must fire for **all** visitors, not only CJ ones. |
+| R3 | AC2 "page type and referring channel are included where available" | `pageType` is mandatory in CJ's site tag, and `referringChannel` is required for Cross Channel Journey. GTM's data layer has no `page_type` on AB (it only exists in `adobeDataLayer.pageContext.pageType`; same as EGW). | Make `pageType` required, with a mapping table (implementation guide, section 3). Decide if CCJ is wanted (see 5.5); if yes, the site tag must fire for **all** visitors, not only CJ ones. |
 | R4 | AC3 lists "order subtotal" | CJ's `amount` must exclude tax and shipping, after discounts. GTM's current `Order Total` style variables use `revenue`; `productsTotal` may be the right base. | Kamalesh to confirm which field equals CJ `amount` and that the item sum reconciles with it. |
 | R5 | AC4 discount rule | CJ: item `discount` reduces that item; order `discount` reduces the order. Sending the same discount at both levels double-counts. | Rule: if Magento applies the discount per item, send item `discount` only and order `discount: 0`; send order-level only for cart-wide discounts that Magento does not split. |
 | R6 | Insurance-paid orders | AB's purchase push carries `insurance_status`. If vision insurance pays part of an order, is commission on the gross order or the patient-paid amount? This changes `amount`. | **Business decision** (Susie / program terms owner), before build. |
 | R7 | Eye exams | CJ was set up with one action, "Website Purchase". Exam bookings on the AB scheduler are AB's main conversion but would not be commissioned. | Confirm this is intended. A lead action would need a new `actionTrackerId` from CJ. |
 | R8 | PII and health data | CJ's tag offers `emailHash` and `userId`. AB holds prescription and insurance data. | Send **no** `emailHash`, `userId`, insurance or exam fields to CJ at launch. Revisit only with Legal/Privacy sign-off. |
-| R9 | Consent | Story is silent. CJ is an advertising/affiliate vendor; under AB's OneTrust setup that is group 4 (targeting) and, in California, the sale/share group `SSPD_BG`. | Legal decision: gate both CJ tags on group 4 and `SSPD_BG` (recommended), and decide whether the edge cookie honours an existing opt-out (section 5.1). |
+| R9 | Consent | Story is silent. CJ is an advertising/affiliate vendor; under AB's OneTrust setup that is group 4 (targeting) and, in California, the sale/share group `SSPD_BG`. | Legal decision: gate both CJ tags on group 4 and `SSPD_BG` (recommended), and decide whether the edge cookie honours an existing opt-out (section 5.1). Alternative: CJ's Consent Signal (`window.cj.advertiserConsentStatus`, enabled by CJ), which lets the tag load but limits what it stores. |
 | R10 | DCL CID typo in the email | The 24 Nov email shows "799755" in one heading; the subject and PDFs say **7997551**. | Use 7997551 (DCL Enterprise 1603200, Action 524833, Tag 1459572858803). |
 | R11 | `cjdata` handling | CJ needs `cjdata` accepted on landing pages for its consent logic; AB already keeps it. | No change; add to the test plan. |
 | R12 | Standard alignment | The NV standard expects a GA4-shaped `purchase` push from Commerce observers (`transaction_id`, `value`, `currency`, `coupon`, `items[item_id, price, quantity]`, plus `brand`, `page_type`). AB still pushes the UA `ecommerce.purchase.actionField` shape. | Build CJ on GTM variables that point at today's push, so that when Commerce moves to the standard push only the variables change. Log the UA-shape push as a standard gap. |
@@ -185,6 +185,50 @@ If the infra team cannot run a Worker, the fallback is a Magento plugin/observer
 - Fire once: GTM "Once per page" plus a `sessionStorage` guard keyed on order id; Magento's success page already redirects on reload (T6), and CJ de-duplicates on `orderId`.
 - Make sure the site page tag does **not** fire on the success page, because both tags load the same `tag.js`.
 
+### 5.5 Cross Channel Journey (CCJ): what it is and whether AB should turn it on
+
+Sources: CJ's AB integration PDF (page 5, "Cross Channel Journey"), CJ Docs [Universal Tag overview](https://docs.cj.com/docs/universal-tag) and [Universal Tag implementation](https://docs.cj.com/docs/universal-tag-implementation) (read 2026-12-15).
+
+**In one line:** CCJ is CJ's report of **every marketing touchpoint a shopper had before buying** (Affiliate, Search, Social, Email, Display, Direct), for all shoppers, not only the ones who came from an affiliate. It also includes journeys that did not end in a purchase.
+
+**Why it exists.** Normal affiliate tracking only sees the affiliate click and the order. It cannot say whether the affiliate *started* the journey, *helped* in the middle, or only *closed* it (for example, a coupon site clicked seconds before checkout by someone who was already buying). CCJ puts the affiliate touch next to the other channels so Marketing can judge how much the channel really adds.
+
+**Example of what CCJ shows**
+
+| Shopper | Visit 1 | Visit 2 | Visit 3 | Order | Who is paid commission | What CCJ adds |
+|---|---|---|---|---|---|---|
+| A | Affiliate (review blog) | Search (brand) | Direct | $180 | Review blog (if within the referral period) | Affiliate **introduced** the customer |
+| B | Search | Email | Affiliate (coupon site) | $120 | Coupon site | Affiliate only **closed**; customer was already in checkout |
+| C | Social | Direct | (none) | $95 | Nobody | Non-affiliate order still counted, so CJ can size the channel's share |
+
+**Questions it answers for Marketing**
+- Which publishers bring in **new** customers and which mostly appear at the last click?
+- How often do coupon and loyalty sites take credit for orders other channels started? This feeds commission rules (for example a lower rate for coupon sites, or situational commissioning).
+- What share of all AB orders had any affiliate touch (incrementality)?
+
+**What it needs from the build**
+
+| Requirement | Without CCJ | With CCJ | AB effort |
+|---|---|---|---|
+| Site page tag | Needed on all pages | Must fire for **all** visitors, every page | None extra (already planned for all pages) |
+| `referringChannel` on the first page of each visit | Not needed | **Required**, exact values `Affiliate`, `Display`, `Social`, `Search`, `Email`, `Direct_Navigation` | One GTM variable (`CJ - Referring Channel` in the guide) |
+| Conversion tag on **all** orders | CJ already requires it | Same | None extra |
+| Accurate `pageType` | Recommended | Drives the funnel steps in CCJ | Mapping already in the guide |
+
+CJ's docs say the conversion tag must fire for affiliate **and** non-affiliate orders; without that, CJ cannot offer cross-device attribution, CCJ or incrementality reporting. So this part is needed anyway.
+
+**Things to decide before turning it on**
+1. **Privacy (Legal).** With CCJ, CJ receives page visits and orders for *every* AB visitor, not only affiliate traffic. That is wider data sharing with a vendor and counts as "sharing" under CCPA. It should follow the CJ consent decision (R9). CJ offers a **Consent Signal** (`window.cj.advertiserConsentStatus` set from OneTrust before the tag loads) so the tag can respect each visitor's choice; it has to be switched on by CJ.
+2. **Channel definitions.** The `referringChannel` rules should match how GA4 groups channels for AB (UTM `utm_medium`, click IDs, referrer), so CJ's report and GA4 don't disagree. GA4 and the NV data centralizer stay the source of truth for cross-channel reporting; CCJ is CJ's view of the affiliate channel.
+3. **Who will use it.** CCJ is worth turning on only if Marketing (Susie) will use it to set or review commission terms. If not, launch without `referringChannel` and add it later; it is a GTM-only change.
+
+**Recommendation:** build the `CJ - Referring Channel` variable in 111880 (small effort), but **only send it once Legal has cleared all-visitor sharing and Marketing confirms they want CCJ**. Until then, keep it off the site page tag.
+
+**Talking points for the presentation**
+- CCJ shows whether affiliates *find* customers or just *collect* credit at the end.
+- It costs one GTM variable on our side; the larger question is sending all-visitor data to CJ, which is a Legal call.
+- It helps set fair commission rules, especially for coupon sites.
+
 ### 5.4 Data hygiene changes found during the audit
 
 1. `cjevent` and `cjdata` reach GA4 in `page_location` and the referrer/URL fields of Google Ads, Floodlight, Zeta and rfihub (T4, T5). They are click IDs, not PII, but they add high-cardinality noise to GA4 page reports. Add both to **GA4 data redaction (query parameters)** for G-T37KZ2G2LQ, or strip them in GTM's page-location variable.
@@ -244,9 +288,9 @@ If the infra team cannot run a Worker, the fallback is a Magento plugin/observer
 | Q3 | Which purchase field equals CJ `amount`; is discount item-level, order-level or both? | Kamalesh | AC3, AC4 |
 | Q4 | Commission on insurance-covered orders: gross or patient-paid? | Susie / program-terms owner (Cynthia named on the call; confirm) | Before build |
 | Q5 | Are exam bookings meant to be commissioned (lead action)? | Marketing | Scope |
-| Q6 | Is Cross Channel Journey (`referringChannel`, tag on all traffic) wanted? | Marketing | AC2 |
+| Q6 | Is Cross Channel Journey (`referringChannel`, tag on all traffic) wanted? See 5.5 | Marketing + Legal | AC2 |
 | Q7 | Consent gating for CJ tags and the edge cookie | Legal / Privacy | Before release |
-| Q8 | `pageType` for content pages and the scheduler (CJ's list has no generic "content" value for retail) | Ask Geoff (CJ) | AC2 |
+| Q8 | `pageType` for content pages and the scheduler. CJ Docs now say all page types are accepted in every vertical, so the guide uses `information`; confirm with Geoff | Ask Geoff (CJ) | AC2 |
 | Q9 | Will utm parameters be appended to CJ links (`utm_source=cj`, `utm_medium=affiliate`, `utm_campaign=AID`, `utm_content=PID`)? | Marketing; reply to Geoff | GA4 attribution |
 | Q10 | Referral period and program terms | Business | CJ activation |
 | Q11 | GTM access for CJ's troubleshooting account: grant view-only, or none? (Edit access to an outside party is a risk.) | Joe (GTM owner) | Optional |

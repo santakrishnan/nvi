@@ -98,7 +98,7 @@ function () {
   if (t === 'category') return 'category';
   if (t === 'product') return 'productDetail';
   if (t === 'cart') return 'cart';
-  return 'homepage'; // TBC with CJ: CJ's retail list has no "content" value (report Q8)
+  return 'information'; // content and scheduler pages; CJ Docs accept all page types in every vertical (confirm with Geoff, report Q8)
 }
 ```
 
