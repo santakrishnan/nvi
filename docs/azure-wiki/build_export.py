@@ -20,7 +20,7 @@ The overview page docs/azure-wiki/<page>.md is written by hand and is not touche
 
 Usage, from the repo root:
     python3 docs/azure-wiki/build_export.py                 # all features
-    python3 docs/azure-wiki/build_export.py cj-affiliate-tracking
+    python3 docs/azure-wiki/build_export.py cj                     # one feature (key or alias)
 Then run publish_to_azure_wiki.py for the same feature.
 """
 import json
@@ -135,10 +135,11 @@ def build(cfg, key):
 
 def main():
     cfg = load_config()
-    keys = sys.argv[1:] or list(cfg["features"])
-    for key in keys:
-        if key not in cfg["features"]:
-            sys.exit(f"Unknown feature '{key}'. Known: {', '.join(cfg['features'])}")
+    names = sys.argv[1:] or list(cfg["features"])
+    for name in names:
+        key = next((k for k, f in cfg["features"].items() if name == k or name in f.get("aliases", [])), None)
+        if key is None:
+            sys.exit(f"Unknown feature '{name}'. Known: {', '.join(cfg['features'])}")
         build(cfg, key)
 
 

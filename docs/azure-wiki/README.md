@@ -20,13 +20,24 @@ Current features (`python3 docs/azure-wiki/publish_to_azure_wiki.py --list`):
 
 ## Publish
 
+You choose what goes out; nothing is published unless you name it.
+
 ```bash
-python3 docs/azure-wiki/build_export.py cj-affiliate-tracking          # or no argument for all features
+python3 docs/azure-wiki/build_export.py cj                     # rebuild one feature (or no argument for all)
 export AZDO_PAT='<personal access token with Wiki: Read & write>'
-python3 docs/azure-wiki/publish_to_azure_wiki.py cj-affiliate-tracking --dry-run
-python3 docs/azure-wiki/publish_to_azure_wiki.py cj-affiliate-tracking
-# --all publishes every feature; --update-attachments re-uploads changed files under a dated name
+python3 docs/azure-wiki/publish_to_azure_wiki.py --list        # features, aliases, pages
+python3 docs/azure-wiki/publish_to_azure_wiki.py cj --dry-run  # what would change
+python3 docs/azure-wiki/publish_to_azure_wiki.py cj            # CJ only
+python3 docs/azure-wiki/publish_to_azure_wiki.py egw-header    # EGW header only
+python3 docs/azure-wiki/publish_to_azure_wiki.py egw-header cj # both
+python3 docs/azure-wiki/publish_to_azure_wiki.py cj --pages Implementation-Design   # one page
+python3 docs/azure-wiki/publish_to_azure_wiki.py --all         # every feature
 ```
+
+- Pages whose content already matches the wiki are skipped ("Unchanged, skipped"), so even a full feature publish only rewrites what changed. `--force` rewrites them anyway.
+- Page order is only reset when at least one page was written.
+- Attachments already in the wiki are kept; `--update-attachments` uploads changed copies under a dated name.
+- Aliases are set per feature in `wiki.json` (`"aliases": ["cj"]`).
 
 Commit the rebuilt pages so the repo and the wiki match.
 
@@ -38,6 +49,7 @@ Commit the rebuilt pages so the repo and the wiki match.
    "my-feature": {
      "section": "AB",                       // folder under Sophia; null = directly under Sophia (cross-brand work)
      "section_intro": "America's Best analytics pages.",   // text for the folder page if it has to be created
+     "aliases": ["my-short-name"],          // optional short names for the command line
      "page": "My-Feature-Title",            // wiki page name; "-" shows as a space
      "source": "ab/my-feature",             // repo folder with the Markdown
      "pages": [["live-audit-report.md", "Live-Audit"], ["story.md", "Story"]],   // order = wiki order

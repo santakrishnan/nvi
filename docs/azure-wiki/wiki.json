@@ -45,7 +45,10 @@
       "attachments": {
         "EGW Redesign Analytics Implementation.xlsx": "EGW-Redesign-Analytics-Implementation.xlsx",
         "gtm/egw-header-analytics-import.json": "egw-header-analytics-import.json"
-      }
+      },
+      "aliases": [
+        "egw-header"
+      ]
     },
     "cj-affiliate-tracking": {
       "section": null,
@@ -80,7 +83,10 @@
       "no_toc": [
         "story.md"
       ],
-      "attachments": {}
+      "attachments": {},
+      "aliases": [
+        "cj"
+      ]
     }
   }
 }

@@ -9,10 +9,16 @@ a feature with "section": null goes straight under Sophia.
 Usage (from the repo root, after build_export.py):
     export AZDO_PAT='<personal access token with Wiki: Read & write>'
     python3 docs/azure-wiki/publish_to_azure_wiki.py --list
-    python3 docs/azure-wiki/publish_to_azure_wiki.py cj-affiliate-tracking --dry-run
-    python3 docs/azure-wiki/publish_to_azure_wiki.py cj-affiliate-tracking
-    python3 docs/azure-wiki/publish_to_azure_wiki.py --all
-    add --update-attachments to replace changed attachments
+    python3 docs/azure-wiki/publish_to_azure_wiki.py cj --dry-run          # one feature (key or alias)
+    python3 docs/azure-wiki/publish_to_azure_wiki.py cj                    # pages that changed only
+    python3 docs/azure-wiki/publish_to_azure_wiki.py egw-header cj         # several features
+    python3 docs/azure-wiki/publish_to_azure_wiki.py cj --pages Implementation-Design
+    python3 docs/azure-wiki/publish_to_azure_wiki.py --all                 # every feature
+    add --force to rewrite pages even when unchanged,
+    and --update-attachments to replace changed attachments
+
+Nothing is published without naming a feature or --all. Pages whose content
+already matches the wiki are skipped, so a publish only touches what changed.
 
 Only the Python standard library is used. The token is read from the
 environment and never printed.
@@ -115,6 +121,14 @@ def upload_attachments(names, token, args):
     return paths
 
 
+def resolve(name):
+    """Feature key from a key or alias in wiki.json."""
+    for key, feat in CFG["features"].items():
+        if name == key or name in feat.get("aliases", []):
+            return key
+    return None
+
+
 def publish(key, parent_path, token, args):
     feat = CFG["features"][key]
     page = feat["page"]
@@ -141,16 +155,27 @@ def publish(key, parent_path, token, args):
     overview = os.path.join(HERE, f"{page}.md")
     if not os.path.exists(overview):
         sys.exit(f"Missing overview page {overview}. Write it by hand, then publish again.")
-    pages = [(feature_path, overview)]
-    pages += [(children[f"{stem}.md"], os.path.join(HERE, page, f"{stem}.md")) for stem in order]
+    pages = [(feature_path, overview, page)]
+    pages += [(children[f"{stem}.md"], os.path.join(HERE, page, f"{stem}.md"), stem) for stem in order]
+    if args.pages:
+        wanted = {p.replace(" ", "-").lower() for p in args.pages}
+        pages = [p for p in pages if p[2].lower() in wanted]
+        if not pages:
+            print(f"None of {args.pages} is a page of {key}. Pages: {page} (overview), {', '.join(order)}")
+            return
+    changed = []
 
     # Create or update each page, parent first.
-    for wpath, fpath in pages:
+    for wpath, fpath, _stem in pages:
         content = rewrite(open(fpath, encoding="utf-8").read())
-        if args.dry_run:
-            print(f"[dry run] create or update page {wpath} ({len(content)} characters)")
+        status, existing, headers = request("GET", page_url(wpath) + "&includeContent=true", token)
+        if status == 200 and not args.force and existing.get("content", "").strip() == content.strip():
+            print(f"Unchanged, skipped {wpath}")
             continue
-        status, _, headers = request("GET", page_url(wpath), token)
+        if args.dry_run:
+            print(f"[dry run] {'update' if status == 200 else 'create'} page {wpath} ({len(content)} characters)")
+            continue
+        changed.append(wpath)
         if status == 200:
             status, resp, _ = request("PUT", page_url(wpath), token, {"content": content},
                                       headers={"If-Match": headers.get("ETag")})
@@ -164,6 +189,10 @@ def publish(key, parent_path, token, args):
             print(f"Created {wpath}")
 
     # The wiki keeps pages in creation order, so a move to the same path with newOrder sets the sequence.
+    # Only needed when pages were written; skipped pages keep their place.
+    if not changed and not args.dry_run:
+        print("No page changed; order left as it is.")
+        return
     for position, stem in enumerate(order):
         wpath = children[f"{stem}.md"]
         if args.dry_run:
@@ -179,7 +208,10 @@ def publish(key, parent_path, token, args):
 
 def main():
     ap = argparse.ArgumentParser(description="Publish features listed in wiki.json to the Azure DevOps wiki.")
-    ap.add_argument("features", nargs="*", help="feature keys from wiki.json")
+    ap.add_argument("features", nargs="*", help="feature keys or aliases from wiki.json (see --list)")
+    ap.add_argument("--pages", nargs="+", metavar="PAGE",
+                    help="only these pages of the named feature(s), by wiki file name, e.g. Implementation-Design")
+    ap.add_argument("--force", action="store_true", help="rewrite pages even when the wiki already has the same content")
     ap.add_argument("--all", action="store_true", help="publish every feature in wiki.json")
     ap.add_argument("--list", action="store_true", help="list the features and where they go")
     ap.add_argument("--dry-run", action="store_true")
@@ -190,13 +222,18 @@ def main():
     if args.list:
         for key, feat in CFG["features"].items():
             where = "/".join(x for x in [AZ["parent_name"], feat.get("section"), page_title(feat["page"])] if x)
-            print(f"{key:28} -> {where}  ({len(feat['pages'])} child pages)")
+            aliases = ", ".join(feat.get("aliases", []))
+            print(f"{key:24} {('(' + aliases + ')') if aliases else '':14} -> {where}")
+            print(f"{'':39} pages: {', '.join(dst for _, dst in feat['pages'])}")
         return
 
-    keys = list(CFG["features"]) if args.all else args.features
-    if not keys:
-        sys.exit("Name a feature (see --list) or use --all.")
-    unknown = [k for k in keys if k not in CFG["features"]]
+    if args.all and args.features:
+        sys.exit("Use either feature names or --all, not both.")
+    names = list(CFG["features"]) if args.all else args.features
+    if not names:
+        sys.exit("Name the feature(s) to publish (see --list), or use --all.")
+    keys = [resolve(n) for n in names]
+    unknown = [n for n, k in zip(names, keys) if k is None]
     if unknown:
         sys.exit(f"Unknown feature(s): {', '.join(unknown)}. See --list.")
 
