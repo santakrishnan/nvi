@@ -154,6 +154,22 @@ def main():
                 sys.exit(f"Create of {wpath} failed (HTTP {status}): {resp}")
             print(f"Created {wpath}")
 
+    # 6. Put the child pages in the order the .order file lists them.
+    #    The wiki keeps pages in the order they were created, not alphabetically,
+    #    so a page move to the same path with newOrder fixes the sequence.
+    for position, stem in enumerate(order):
+        wpath = children[f"{stem}.md"]
+        if args.dry_run:
+            print(f"[dry run] set {wpath} to position {position + 1}")
+            continue
+        url = f"{base_url()}/pagemoves?api-version={API}"
+        status, resp, _ = request("POST", url, token,
+                                  {"path": wpath, "newPath": wpath, "newOrder": position})
+        if status in (200, 201):
+            print(f"Position {position + 1}: {wpath}")
+        else:
+            print(f"Could not reorder {wpath} (HTTP {status}): {resp}. Drag it into place in the wiki instead.")
+
     print("Done. Open the Sophia page in the wiki to check the new pages.")
 
 
