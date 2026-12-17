@@ -16,6 +16,7 @@ import json
 import os
 import re
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -92,15 +93,19 @@ def main():
             print(f"[dry run] upload attachment {name}")
             attachment_paths[name] = target
             continue
-        raw = open(os.path.join(ATTACH_DIR, name), "rb").read()
-        url = f"{base_url()}/attachments?name={urllib.parse.quote(name)}&api-version={API}"
-        status, resp, _ = request("PUT", url, token, base64.b64encode(raw), "application/octet-stream")
+        raw = base64.b64encode(open(os.path.join(ATTACH_DIR, name), "rb").read())
+        upload_name = name
+        url = f"{base_url()}/attachments?name={urllib.parse.quote(upload_name)}&api-version={API}"
+        status, resp, _ = request("PUT", url, token, raw, "application/octet-stream")
+        if status == 409:
+            # The wiki can't overwrite an attachment, so upload the new copy under a dated name.
+            stem, ext = os.path.splitext(name)
+            upload_name = f"{stem}-{time.strftime('%Y%m%d-%H%M%S')}{ext}"
+            url = f"{base_url()}/attachments?name={urllib.parse.quote(upload_name)}&api-version={API}"
+            status, resp, _ = request("PUT", url, token, raw, "application/octet-stream")
         if status in (200, 201):
-            attachment_paths[name] = resp.get("path", target)
+            attachment_paths[name] = resp.get("path", f"/.attachments/{upload_name}")
             print(f"Uploaded {name} -> {attachment_paths[name]}")
-        elif status == 409:
-            attachment_paths[name] = target
-            print(f"{name} already exists, keeping the existing file")
         else:
             sys.exit(f"Attachment {name} failed (HTTP {status}): {resp}")
 
