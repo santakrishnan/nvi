@@ -3,14 +3,14 @@
 | | |
 |---|---|
 | Site audited | https://www.eyeglassworld.com (production) |
-| Audit date | 2026-12-09 |
+| Audit date | 2026-12-15 |
 | Viewports | Desktop (1024 px) and mobile (375 x 812, touch UA) |
 | Tag manager | GTM `GTM-MXQ3M2`, live container version **382** |
 | Analytics | GA4 `G-C2W8RN4B60` (sent direct to analytics.google.com, no server-side GTM seen) |
 | Other collectors seen | Adobe Commerce storefront events (`adobeDataLayer` to commerce.adobedc.net), Bing UET, Meta, Pinterest, TikTok, Clarity, Floodlight `DC-9119832`, Optimizely, OneTrust |
 | Front end | Adobe Edge Delivery Services (EDS) blocks (`/blocks/header`, `/blocks/navigation`, `/blocks/header-search`, ...) on Adobe Commerce (Magento) with Commerce drop-ins |
-| Story | [story.md](./Story-and-Acceptance-Criteria.md) |
-| Developer contract | [datalayer-spec.md](./Data-Layer-Contract.md) |
+| Story | [story details](./Story-and-Acceptance-Criteria.md) |
+| Developer contract | [datalayer spec](./Data-Layer-Contract.md) |
 
 ## 1. Summary
 
@@ -77,7 +77,7 @@ On page load (home and category page), GTM sends `page_view` with `path`, `clean
 
 ## 4. Review of the proposed event schema
 
-The event schema in the spreadsheet is a good base. It uses one `nav_` prefix for all header events, lowercase snake_case names, a few events with parameters (rather than a separate event for every link) and a rule to keep the search term out of analytics. Our suggestions make it easier to report on: changes to its events (4.1), extra events (4.2) and rules for building them (4.3).
+The event schema in the [Event dictionary (xlsx)](/.attachments/EGW-Redesign-Analytics-Implementation.xlsx) is a good base. It uses one `nav_` prefix for all header events, lowercase snake_case names, a few events with parameters (rather than a separate event for every link) and a rule to keep the search term out of analytics. Our suggestions make it easier to report on: changes to its events (4.1), extra events (4.2) and rules for building them (4.3).
 
 ### 4.1 Changes we recommend to the spreadsheet's events
 
@@ -262,7 +262,7 @@ What this means:
 
 ## 8. Findings from the site's JavaScript
 
-On 2026-12-09 we read the JavaScript the live site serves: `scripts/scripts.js`, `scripts/delayed.js`, `scripts/commerce.js`, `blocks/header/header.js` and `blocks/header-search/header-search.js`. Each point cites the code we saw.
+We analyzed the JavaScript the live site serves: `scripts/scripts.js`, `scripts/delayed.js`, `scripts/commerce.js`, `blocks/header/header.js` and `blocks/header-search/header-search.js`. Each point cites the code we saw.
 
 | # | What the code does today | Recommendation | Priority |
 |---|---|---|---|
