@@ -2,7 +2,7 @@
 
 Source: CJ Docs, *Concurrent Tracking & Server-Side* section (read 2026-12-15): [Overview](https://docs.cj.com/docs/concurrent-tracking-overview), [New Orders API](https://docs.cj.com/docs/neworders-api) ([implementation](https://docs.cj.com/docs/neworders-api-implementation), [testing](https://docs.cj.com/docs/neworders-api-validation)), [Server-to-Server](https://docs.cj.com/docs/s2s) ([implementation](https://docs.cj.com/docs/s2s-implementation), [testing](https://docs.cj.com/docs/s2s-testing)), [New Orders Data File](https://docs.cj.com/docs/neworders-datafile), [GTM Server-Side](https://docs.cj.com/docs/googletagmanager-serverside), [Server-side click ID storage](https://docs.cj.com/docs/server-side-noncookie), [API authentication](https://docs.cj.com/docs/api-authentication). Also page 14 of CJ's AB integration PDF.
 
-Story status: out of scope for 111880 and proposed as a child story. This page is the input for that story.
+Story status: out of scope for 111880 and proposed as a child story. This page is the input for that story. Design decisions: [design.md](./design.md) section 5.
 
 ## 1. What it is
 
@@ -34,18 +34,18 @@ What it does **not** fix: the click ID still has to reach the site and be saved.
 | **New Orders Data File** | Nightly CSV of orders (with `cjEvent`) to CJ | Batch | Bulk reconciliation | Good if the data team prefers a warehouse export; slower. |
 | sGTM partner (Stape, Addingwell) | Server-side GTM container with a ready CJ tag | Real time | Can also set the `cje` cookie | Only if NV adopts server-side GTM (see the tag-strategy plan). Adds hosting. |
 
-Recommendation: **New Orders API from Magento**, sent asynchronously through Magento's message queue so checkout never waits on CJ. Use S2S if the team wants the smallest first step; the data and Magento work are the same, only the final call differs.
+**Decision open ([design.md](./design.md) Q15, Atit).** Koushik's design recommends the **S2S postback** (real time, simple, no token); this page originally recommended the **New Orders API** because the same API handles cancellations and restatements and returns a `submissionId`. Choose S2S for launch if corrections will stay manual or bulk-file; choose the API if the returns/cancellations story follows soon. Either way, send asynchronously through Magento's message queue so checkout never waits on CJ; the Magento work is the same, only the final call differs.
 
 ## 3. What has to be built
 
 | # | Piece | Owner (from story) | Notes |
 |---|---|---|---|
 | B1 | `cje` cookie set by the server (edge Worker or Magento endpoint) | Frontend + infra | See [live-audit-report.md](./live-audit-report.md) section 5.1. Same cookie the tag uses. |
-| B2 | Save the click ID on the order | Backend (Kamalesh) | Observer on order placement (for example `sales_order_place_after`) reads the `cje` cookie from the request and saves it to a new order attribute `cj_event` (plus `cj_event_time`). Magento pages run on the same host, so the cookie is sent with checkout requests. |
-| B3 | Send job | Backend | Queue consumer builds the payload from the **order record**, not from the page, and calls CJ. Only orders with a non-empty `cj_event` are sent (CJ fails orders with no `cjEvent`). |
-| B4 | Same values as the tag | Backend + Frontend | `orderId`, `amount`, `discount`, item SKUs and prices must match what the Conversion Tag sends, so CJ can de-duplicate and Geoff can check parity. Use the order's increment ID in both. |
+| B2 | CJ conversion record | Backend (Kamalesh) | On order placement (for example `sales_order_place_after`), create a record keyed by **website + order increment ID** holding the `cje` value read from the request cookie, the capture time, the payload hash and delivery state. Magento pages run on the same host, so the cookie is sent with checkout requests. The same record stops the browser `cj_purchase_ready` push from repeating on refresh. |
+| B3 | Send job | Backend | Queue consumer builds the payload with the **same CJ order mapper** that feeds `cj_purchase_ready` (design section 4), from the order record, and calls CJ. Only orders with a stored `cje` value are sent (CJ fails orders with no `cjEvent`). Virtual orders (no shipping address) must not fail. |
+| B4 | Same values as the tag | Backend | Because the browser and server payloads come from one mapper, `orderId`, `amount`, `discount`, SKUs and prices match by construction, including the agreed frame + lens item representation (design Q13). Use the order increment ID in both. |
 | B5 | `eventTime` | Backend | Order creation time in UTC, ISO 8601 (for example `2026-12-15T23:10:05Z`). Must not be in the future. |
-| B6 | Logging and retry | Backend | Store CJ's response per order (API `submissionId`, or the S2S "received" reply). Retry non-200 responses with back-off; never resend an order that already has a `submissionId`. |
+| B6 | Logging and retry | Backend | Store CJ's response on the conversion record (API `submissionId`, or the S2S "received" reply). Retry non-200 responses with back-off; never resend an order marked delivered. **Release gate:** keep the sender switched off until CJ confirms the endpoint and de-duplication for the account. |
 | B7 | Secret handling | Backend / DevOps | The API's Personal Access Token lives in Magento's encrypted config or a secrets store, never in front-end code or the repo. |
 | B8 | Consent | Legal decision | Server-side sending skips the browser's consent tools. If Legal rules that a CJ opt-out applies (report R9), save the customer's OneTrust state (groups 4 and `SSPD_BG`) on the order at checkout and skip the send when opted out. |
 | B9 | Same data hygiene as the tag | Backend | No email, name, `userId`, insurance or exam data in the payload. |

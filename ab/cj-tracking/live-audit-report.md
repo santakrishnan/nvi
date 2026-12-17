@@ -9,6 +9,7 @@
 | Also checked | EGW `GTM-MXQ3M2` v385, Discount Contacts `GTM-WVS9RP` v400, nationalvision.com `GTM-PLG6L8` v55, and www.discountcontacts.com landing |
 | Inputs reviewed | [story.md](./story.md) (spike 115366 + story 111880), the CJ email thread (24 Nov to 1 Dec 2026), CJ Universal Tag Integration PDFs for AB and DCL (v4.3, 24 Nov 2026), [NV Data Layer Implementation Standard](../../standards/data-layer-implementation-standard.pdf) |
 | CJ program | America's Best Eyecare + Eyewear, CID 7997549. Enterprise ID **1603199**, Action "Website Purchase" **524832**, Tag ID **1459550040418** |
+| Design (supersedes section 5 where they differ) | [design.md](./design.md) |
 | Implementation guide | [implementation-guide.md](./implementation-guide.md) |
 
 ## 1. Summary
