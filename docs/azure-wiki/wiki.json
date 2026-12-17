@@ -68,16 +68,8 @@
           "Concurrent-Tracking-and-Testing"
         ],
         [
-          "live-audit-report.md",
-          "Live-Audit-and-Evidence"
-        ],
-        [
           "story.md",
           "Story-and-Acceptance-Criteria"
-        ],
-        [
-          "team-design-review.md",
-          "Design-Review-Notes"
         ]
       ],
       "no_toc": [

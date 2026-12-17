@@ -164,6 +164,8 @@ def publish(key, parent_path, token, args):
             print(f"None of {args.pages} is a page of {key}. Pages: {page} (overview), {', '.join(order)}")
             return
     changed = []
+    if args.prune and not args.pages:
+        changed += prune(feature_path, set(children.values()), token, args)
 
     # Create or update each page, parent first.
     for wpath, fpath, _stem in pages:
@@ -206,6 +208,29 @@ def publish(key, parent_path, token, args):
             print(f"Could not reorder {wpath} (HTTP {status}): {resp}. Drag it into place in the wiki instead.")
 
 
+def prune(feature_path, keep, token, args):
+    """Delete wiki pages under the feature that wiki.json no longer lists (their subpages go with them)."""
+    status, resp, _ = request("GET", page_url(feature_path) + "&recursionLevel=oneLevel", token)
+    if status != 200:
+        print(f"Could not list pages under {feature_path} (HTTP {status}); nothing pruned.")
+        return []
+    removed = []
+    for sub in resp.get("subPages", []):
+        path = sub.get("path")
+        if not path or path in keep:
+            continue
+        if args.dry_run:
+            print(f"[dry run] delete page {path} (no longer in wiki.json)")
+            continue
+        status, err, _ = request("DELETE", page_url(path), token)
+        if status in (200, 204):
+            print(f"Deleted {path} (no longer in wiki.json)")
+            removed.append(path)
+        else:
+            print(f"Could not delete {path} (HTTP {status}): {err}. Delete it in the wiki instead.")
+    return removed
+
+
 def main():
     ap = argparse.ArgumentParser(description="Publish features listed in wiki.json to the Azure DevOps wiki.")
     ap.add_argument("features", nargs="*", help="feature keys or aliases from wiki.json (see --list)")
@@ -215,6 +240,8 @@ def main():
     ap.add_argument("--all", action="store_true", help="publish every feature in wiki.json")
     ap.add_argument("--list", action="store_true", help="list the features and where they go")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--prune", action="store_true",
+                    help="delete wiki pages under the feature that wiki.json no longer lists (try with --dry-run first)")
     ap.add_argument("--update-attachments", action="store_true",
                     help="upload changed attachments again under a dated name and relink the pages")
     args = ap.parse_args()

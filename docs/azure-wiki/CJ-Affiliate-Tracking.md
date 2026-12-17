@@ -2,12 +2,10 @@ CJ Affiliate (Commission Junction) tracking for National Vision brands: how affi
 
 | Page | Who it's for | What it covers |
 |---|---|---|
-| [Implementation design](./CJ-Affiliate-Tracking/Implementation-Design.md) | Everyone; start here | Decisions with options, GTM tags, Magento CJ order mapper, concurrent tracking, consent, acceptance tests, open decisions and owners |
+| [Implementation design](./CJ-Affiliate-Tracking/Implementation-Design.md) | Everyone; start here | Decisions with options, end-to-end sequence, GTM tags, Magento CJ order mapper, concurrent tracking, consent, Cross Channel Journey, acceptance tests, open decisions, live-site checks and story review |
 | [GTM and edge implementation guide](./CJ-Affiliate-Tracking/GTM-and-Edge-Implementation-Guide.md) | GTM team, infrastructure | Cloudflare Worker for the `cje` cookie, CJ template tags, variables, triggers, publishing checklist |
 | [Concurrent tracking and testing](./CJ-Affiliate-Tracking/Concurrent-Tracking-and-Testing.md) | Backend, QA | Server-side send to CJ (S2S or API), what to build in Magento, step-by-step tests |
-| [Live audit and evidence](./CJ-Affiliate-Tracking/Live-Audit-and-Evidence.md) | Analytics, architects | What the live sites do today, review of the story and CJ documents, Cross Channel Journey |
 | [Story and acceptance criteria](./CJ-Affiliate-Tracking/Story-and-Acceptance-Criteria.md) | Product, QA | Spike 115366 and build story 111880 |
-| [Design review notes](./CJ-Affiliate-Tracking/Design-Review-Notes.md) | Analytics, architects | How the two design drafts were compared and merged |
 
 **Related**
 
