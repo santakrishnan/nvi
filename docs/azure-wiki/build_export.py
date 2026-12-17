@@ -1,54 +1,115 @@
 #!/usr/bin/env python3
-"""Rebuild docs/azure-wiki from the source pages in egw/header-navigation-analytics.
+"""Build Azure DevOps wiki pages from the source Markdown in this repo.
 
-Run from the repo root after editing any source page:
-    python3 docs/azure-wiki/build_export.py
-Then run publish_to_azure_wiki.py to update the wiki.
+Every feature that goes to the wiki is listed in wiki.json (next to this file).
+For each feature the script:
+  - copies each source page to docs/azure-wiki/<page>/<wiki name>.md, dropping the
+    first "# " title (the wiki uses the file name as the title) and adding a
+    table of contents unless the page is listed in "no_toc";
+  - rewrites links: to other pages of the feature, to attachments, and anything
+    else in the repo to its GitHub URL, so no link points at a file the wiki lacks;
+  - converts ```mermaid blocks to the wiki's ::: mermaid syntax;
+  - copies attachments to docs/azure-wiki/.attachments/;
+  - writes the .order file from the order in wiki.json.
+The overview page docs/azure-wiki/<page>.md is written by hand and is not touched.
+
+Usage, from the repo root:
+    python3 docs/azure-wiki/build_export.py                 # all features
+    python3 docs/azure-wiki/build_export.py cj-affiliate-tracking
+Then run publish_to_azure_wiki.py for the same feature.
 """
+import json
 import os
+import posixpath
 import re
 import shutil
+import sys
+import urllib.parse
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-SRC = os.path.join(ROOT, "egw", "header-navigation-analytics")
-OUT = os.path.join(ROOT, "docs", "azure-wiki")
-P = "Header-and-Navigation-Analytics"
-A = "/.attachments/"
-GH = "https://github.com/santakrishnan/nvi/blob/main/egw/gtm-container-review/README.md"
-
-PAGES = {
-    "story.md": "Story-and-Acceptance-Criteria",
-    "live-audit-report.md": "Live-Audit-and-Gap-Report",
-    "datalayer-spec.md": "Data-Layer-Contract",
-    "gtm-setup-guide.md": "GTM-Implementation-Guide",
-}
-ATTACH = {
-    "EGW%20Redesign%20Analytics%20Implementation.xlsx": ("EGW Redesign Analytics Implementation.xlsx", "EGW-Redesign-Analytics-Implementation.xlsx"),
-    "gtm/egw-header-analytics-import.json": ("gtm/egw-header-analytics-import.json", "egw-header-analytics-import.json"),
-    "../../standards/data-layer-implementation-standard.pdf": ("../../standards/data-layer-implementation-standard.pdf", "NV-Data-Layer-Implementation-Standard.pdf"),
-}
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+ATTACH_OUT = os.path.join(HERE, ".attachments")
+LINK = re.compile(r"\]\(([^)\s]+)\)")
 
 
-def fix(text):
-    for src, dst in PAGES.items():
-        text = text.replace(f"](./{src}", f"](./{dst}.md")
-    for link, (_, dst) in ATTACH.items():
-        text = text.replace(f"](./{link})", f"]({A}{dst})").replace(f"]({link})", f"]({A}{dst})")
-    return text.replace("](../gtm-container-review/README.md)", f"]({GH})")
+def load_config():
+    with open(os.path.join(HERE, "wiki.json"), encoding="utf-8") as f:
+        return json.load(f)
+
+
+def repo_path(source, target):
+    """Resolve a link target written in a file under `source` to a repo-relative path."""
+    return posixpath.normpath(posixpath.join(source, urllib.parse.unquote(target)))
+
+
+def make_fixer(cfg, feat, is_overview):
+    source = feat["source"]
+    pages = {repo_path(source, src): dst for src, dst in feat["pages"]}
+    attach = {repo_path(source, src): name for src, name in feat.get("attachments", {}).items()}
+    prefix = f"./{feat['page']}/" if is_overview else "./"
+
+    def fix_link(m):
+        target = m.group(1)
+        if re.match(r"^(https?:|mailto:|#|/)", target):
+            return m.group(0)
+        path, _, anchor = target.partition("#")
+        anchor = f"#{anchor}" if anchor else ""
+        full = repo_path(source, path)
+        if full in pages:
+            return f"]({prefix}{pages[full]}.md{anchor})"
+        if full in attach:
+            return f"](/.attachments/{attach[full]})"
+        kind = "tree" if path.endswith("/") else "blob"
+        url = f"{cfg['github']}/{kind}/{cfg['branch']}/{urllib.parse.quote(full)}"
+        return f"]({url}{anchor})"
+
+    def fix(text):
+        # Rewrite links outside fenced code blocks only (code can contain "](" too).
+        parts = re.split(r"(```.*?```)", text, flags=re.S)
+        for i in range(0, len(parts), 2):
+            parts[i] = LINK.sub(fix_link, parts[i])
+        text = "".join(parts)
+        return re.sub(r"```mermaid\n(.*?)```", lambda m: f"::: mermaid\n{m.group(1)}:::", text, flags=re.S)
+
+    return fix
+
+
+def build(cfg, key):
+    feat = cfg["features"][key]
+    src_dir = os.path.join(ROOT, feat["source"])
+    out_dir = os.path.join(HERE, feat["page"])
+    os.makedirs(out_dir, exist_ok=True)
+    os.makedirs(ATTACH_OUT, exist_ok=True)
+
+    for src, name in feat.get("attachments", {}).items():
+        shutil.copy(os.path.join(src_dir, src), os.path.join(ATTACH_OUT, name))
+
+    fix = make_fixer(cfg, feat, is_overview=False)
+    no_toc = set(feat.get("no_toc", []))
+    for src, dst in feat["pages"]:
+        text = open(os.path.join(src_dir, src), encoding="utf-8").read()
+        text = re.sub(r"^# .*\n", "", fix(text), count=1).lstrip("\n")
+        if src not in no_toc:
+            text = "[[_TOC_]]\n\n" + text
+        with open(os.path.join(out_dir, f"{dst}.md"), "w", encoding="utf-8") as f:
+            f.write(text)
+
+    with open(os.path.join(out_dir, ".order"), "w", encoding="utf-8") as f:
+        f.write("\n".join(dst for _, dst in feat["pages"]) + "\n")
+
+    overview = os.path.join(HERE, f"{feat['page']}.md")
+    if not os.path.exists(overview):
+        print(f"  note: write the overview page by hand: {os.path.relpath(overview, ROOT)}")
+    print(f"Built {key}: {len(feat['pages'])} pages in {os.path.relpath(out_dir, ROOT)}")
 
 
 def main():
-    os.makedirs(os.path.join(OUT, P), exist_ok=True)
-    os.makedirs(os.path.join(OUT, ".attachments"), exist_ok=True)
-    for _, (src, dst) in ATTACH.items():
-        shutil.copy(os.path.join(SRC, src), os.path.join(OUT, ".attachments", dst))
-    for src, dst in PAGES.items():
-        text = fix(open(os.path.join(SRC, src), encoding="utf-8").read())
-        text = re.sub(r"^# .*\n", "", text, count=1).lstrip("\n")  # the wiki uses the file name as the title
-        if src != "story.md":
-            text = "[[_TOC_]]\n\n" + text
-        open(os.path.join(OUT, P, f"{dst}.md"), "w", encoding="utf-8").write(text)
-    print("Rebuilt", OUT, "(the overview page and .order are edited by hand)")
+    cfg = load_config()
+    keys = sys.argv[1:] or list(cfg["features"])
+    for key in keys:
+        if key not in cfg["features"]:
+            sys.exit(f"Unknown feature '{key}'. Known: {', '.join(cfg['features'])}")
+        build(cfg, key)
 
 
 if __name__ == "__main__":

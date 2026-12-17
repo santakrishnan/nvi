@@ -1,0 +1,85 @@
+{
+  "_readme": "One entry per wiki feature. See README.md in this folder. Paths in 'source' and 'attachments' are relative to the repo root and to the feature's source folder respectively.",
+  "azure": {
+    "org": "NVIDevOps",
+    "project": "Unified Commerce",
+    "wiki": "Unified-Commerce.wiki",
+    "parent_page_id": 3086,
+    "parent_name": "Sophia",
+    "api_version": "7.1"
+  },
+  "github": "https://github.com/santakrishnan/nvi",
+  "branch": "main",
+  "features": {
+    "egw-header-navigation": {
+      "section": "EGW",
+      "section_intro": "Eyeglass World analytics pages.",
+      "page": "Header-and-Navigation-Analytics",
+      "source": "egw/header-navigation-analytics",
+      "pages": [
+        [
+          "live-audit-report.md",
+          "Live-Audit-and-Gap-Report"
+        ],
+        [
+          "story.md",
+          "Story-and-Acceptance-Criteria"
+        ],
+        [
+          "datalayer-spec.md",
+          "Data-Layer-Contract"
+        ],
+        [
+          "gtm-setup-guide.md",
+          "GTM-Implementation-Guide"
+        ]
+      ],
+      "no_toc": [
+        "story.md"
+      ],
+      "attachments": {
+        "EGW Redesign Analytics Implementation.xlsx": "EGW-Redesign-Analytics-Implementation.xlsx",
+        "gtm/egw-header-analytics-import.json": "egw-header-analytics-import.json",
+        "../../standards/data-layer-implementation-standard.pdf": "NV-Data-Layer-Implementation-Standard.pdf"
+      }
+    },
+    "cj-affiliate-tracking": {
+      "section": null,
+      "page": "CJ-Affiliate-Tracking",
+      "source": "ab/cj-tracking",
+      "pages": [
+        [
+          "design.md",
+          "Implementation-Design"
+        ],
+        [
+          "implementation-guide.md",
+          "GTM-and-Edge-Implementation-Guide"
+        ],
+        [
+          "concurrent-tracking.md",
+          "Concurrent-Tracking-and-Testing"
+        ],
+        [
+          "live-audit-report.md",
+          "Live-Audit-and-Evidence"
+        ],
+        [
+          "story.md",
+          "Story-and-Acceptance-Criteria"
+        ],
+        [
+          "team-design-review.md",
+          "Design-Review-Notes"
+        ]
+      ],
+      "no_toc": [
+        "story.md"
+      ],
+      "attachments": {
+        "CJ Affiliate Tracking - Final Implementation Design (Koushik, 2026-12-17).pdf": "CJ-Affiliate-Tracking-Final-Implementation-Design-2026-12-17.pdf",
+        "../../standards/data-layer-implementation-standard.pdf": "NV-Data-Layer-Implementation-Standard.pdf"
+      }
+    }
+  }
+}
