@@ -101,7 +101,7 @@ Never send: the search term, email, name, phone, address, latitude or longitude.
 
 ## 3. Code examples
 
-These are reference patterns, not the full implementation. The complete list of events the code must push is the table in section 2, and each event's code hook is listed in [live-audit-report.md, section 6 (C1 to C10)](./live-audit-report.md#6-what-needs-to-be-done-in-code-eds-header-blocks-on-adobe-commerce). The extra events recommended in the report (S11 to S15) are not in section 2 yet; add them once they are approved.
+These are reference patterns, not the full implementation. The complete list of events the code must push is the table in section 2, and each event's code hook is listed in [live-audit-report.md, section 6 (C1 to C10)](./live-audit-report.md#6-changes-in-the-header-code-eds-blocks-on-adobe-commerce). The extra events recommended in the report (S11 to S15) are not in section 2 yet; add them once they are approved.
 
 ```js
 // navigation.js: desktop menu open, once per open
@@ -163,7 +163,7 @@ Push before navigating. GA4 flushes queued hits when the page unloads (beacon / 
 
 | Test | Steps | Expected |
 |---|---|---|
-| T1 | Desktop, open Glasses menu by click, move the mouse inside it | One `nav_menu_open` (`menu=glasses`, `trigger=click`, `layout=desktop`) |
+| T1 | Desktop, open Glasses menu by click, move the mouse inside it | One `nav_menu_open` (`menu=glasses`, `trigger=click`, `nav_layout=desktop`) |
 | T2 | Open Glasses, select Shape > Cat Eye | `nav_menu_link_click` `menu=glasses`, `group=shape`, `label=cat_eye`, `link_url=/category/eyeglasses?frame_shape=6343` |
 | T3 | Open Brands, select Shop All Brands | `nav_menu_cta_click` `menu=brands`, `label=shop_all_brands` |
 | T4 | Open Brands, select Nike (list) | `nav_brand_click` `product_brand=nike`, `source=list` (logo case once built) |
