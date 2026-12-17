@@ -111,6 +111,8 @@ CJ requires the click ID (`cjevent`) to be stored in a **server-set HTTP cookie*
 - Keep accepting `cjdata` on landing URLs (CJ's consent parameter).
 - The cookie must reach Magento checkout (same host, so it does) and be saved on the order (section 5).
 
+CDN check (2026-12-17, live): AB, DCL, EGW, Vista Optical and Military Optical all answer through Cloudflare (`server: cloudflare`, `cf-ray`) in front of Adobe's Fastly, on EDS and Magento paths alike. Zone ownership and Worker access are still open (Q2). Details: [CDN check](https://github.com/santakrishnan/nvi/blob/main/ab/cj-tracking/evidence/live-checks-2026-12-17-cdn.md).
+
 Worker code: [GTM and Edge Implementation Guide](./GTM-and-Edge-Implementation-Guide.md) section 1.
 
 ## 3. CJ GTM tag configuration
@@ -374,7 +376,7 @@ Full test matrix: [Concurrent Tracking and Testing](./Concurrent-Tracking-and-Te
 | # | Decision or question | Owner | Needed for |
 |---|---|---|---|
 | Q1 | Paused or unpublished CJ tags in GTM-58BB9B / GTM-WVS9RP ("older AB setup")? Remove if found | Mrinmay | Build start |
-| Q2 | Cloudflare Worker and cache-key change on AB and DCL hosts; zone owner | Atit | Sprint 7 |
+| Q2 | Cloudflare Worker and cache-key change on AB and DCL hosts (both confirmed behind Cloudflare on 2026-12-17); zone owner, plan and Worker access | Atit | Sprint 7 |
 | Q3 | Which Magento order totals give merchandise after discounts (and whether `productsTotal` is populated today) | Kamalesh | Mapper `amount` |
 | Q4 | Commission on insurance-paid orders: gross or patient-paid amount | Susie / program-terms owner | Mapper `amount` |
 | Q5 | Should exam bookings be commissioned (needs a lead action from CJ)? | Marketing | Scope |
