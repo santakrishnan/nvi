@@ -12,7 +12,7 @@ Each section gives the options, our evaluation and the recommendation, then what
 
 ## 0. Summary and current state
 
-**Nothing CJ-related is live today** on americasbest.com, eyeglassworld.com, discountcontacts.com or nationalvision.com (checked 2026-12-15: no `cje` cookie, no CJ requests, no CJ code in GTM-58BB9B v842, GTM-MXQ3M2 v385, GTM-WVS9RP v400, GTM-PLG6L8 v55 or AB's Adobe Launch library). Paused or unpublished GTM items are not visible in the published container and still need a check in the GTM UI (Q1). Test results: Appendix A. Raw results: [Live checks 2026-12-15](https://github.com/santakrishnan/nvi/blob/main/ab/cj-tracking/evidence/live-checks-2026-12-15.md).
+**Nothing CJ-related is live today** on americasbest.com, eyeglassworld.com or discountcontacts.com (checked 2026-12-15: no `cje` cookie, no CJ requests, no CJ code in GTM-58BB9B v842, GTM-MXQ3M2 v385, GTM-WVS9RP v400 or AB's Adobe Launch library). Paused or unpublished GTM items are not visible in the published container and still need a check in the GTM UI (Q1). Test results: Appendix A. Raw results: [Live checks 2026-12-15](https://github.com/santakrishnan/nvi/blob/main/ab/cj-tracking/evidence/live-checks-2026-12-15.md).
 
 The design in one picture:
 
@@ -401,7 +401,7 @@ Full test matrix: [Concurrent Tracking and Testing](./Concurrent-Tracking-and-Te
 
 ## Appendix A. Live site checks (2026-12-15)
 
-Method: desktop browser on a US profile with all OneTrust groups granted (`1:1,2:1,3:1,4:1,SSPD_BG:1`), so consent did not block anything. Tag managers checked: GTM-58BB9B v842 and Adobe Launch library `launch-3ebf5bd3c5e3` (with its 2 rule files). Also checked: EGW GTM-MXQ3M2 v385, DCL GTM-WVS9RP v400, nationalvision.com GTM-PLG6L8 v55 and a www.discountcontacts.com landing.
+Method: desktop browser on a US profile with all OneTrust groups granted (`1:1,2:1,3:1,4:1,SSPD_BG:1`), so consent did not block anything. Tag managers checked: GTM-58BB9B v842 and Adobe Launch library `launch-3ebf5bd3c5e3` (with its 2 rule files). Also checked: EGW GTM-MXQ3M2 v385, DCL GTM-WVS9RP v400 and a www.discountcontacts.com landing.
 
 | # | Test | Result |
 |---|---|---|
@@ -414,7 +414,7 @@ Method: desktop browser on a US profile with all OneTrust groups granted (`1:1,2
 | T7 | Find which pages are EDS and which are Magento | Home, category (`/eyeglasses`) and content pages: EDS (`scripts/aem.js`). `/checkout/cart/` and `/checkout/onepage/success/`: Magento Luma with RequireJS. Both are served through **Cloudflare** on `www.americasbest.com`. |
 | T8 | Content Security Policy | No CSP header or meta tag on EDS or Magento pages, so CJ's domains don't need allow-listing today. |
 | T9 | Purchase data layer available in GTM | GTM reads a **legacy Universal Analytics** structure: `ecommerce.purchase.actionField.{id, revenue, productsTotal, discount, coupon, tax, shipping, currencyCode, insurance_status, insurance_lookup_attempted}` and `ecommerce.purchase.products`, plus a `LastOrderId` variable. Event name `purchase`. |
-| T10 | Other brands | EGW GTM-MXQ3M2 v385, DCL GTM-WVS9RP v400, NVI GTM-PLG6L8 v55: 0 CJ matches. discountcontacts.com landing with `cjevent`: no cookie, no CJ script. |
+| T10 | Other brands | EGW GTM-MXQ3M2 v385, DCL GTM-WVS9RP v400: 0 CJ matches. discountcontacts.com landing with `cjevent`: no cookie, no CJ script. |
 
 What we could not test: a real order (so the actual purchase push values, item SKUs and discount fields are unverified), and server-side (httpOnly) cookies. An httpOnly `cje` would not show in `document.cookie`, but CJ requires the cookie to be readable by JavaScript, so an httpOnly one would fail CJ's requirement anyway.
 

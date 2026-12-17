@@ -1,4 +1,4 @@
-# CDN check across NV sites (2026-12-17)
+# CDN check across NV brand sites (2026-12-17)
 
 Method: browser on a US profile. On each site, a same-origin `fetch()` with `cache: 'no-store'` read the response headers `server`, `cf-ray`, `cf-cache-status`, `via`, `x-cache` and `x-served-by`. `server: cloudflare` plus a `cf-ray` ID means Cloudflare answered the request. `x-served-by: cache-<pop>-...` and `via: varnish` are Fastly, Adobe's CDN for Edge Delivery Services and Commerce Cloud.
 
@@ -13,6 +13,5 @@ Method: browser on a US profile. On each site, a same-origin `fetch()` with `cac
 | | `/checkout/cart/` | 200 | Yes | DYNAMIC | Fastly |
 | www.findvistaoptical.com | `/` | 200 | Yes | HIT | Fastly |
 | www.militaryoptical.com | `/` | 200 | Yes | HIT | Fastly |
-| www.nationalvision.com | `/` | 200 | Yes | DYNAMIC | Heroku (`via: 2.0 heroku-router`) |
 
-Result: every NV site is served through Cloudflare, on both EDS and Magento paths, so one Cloudflare Worker route per host can set the `cje` cookie. Not shown by headers: who owns each Cloudflare zone, the plan, and whether Workers or Snippets are enabled (Q2).
+Result: every brand site is served through Cloudflare, on both EDS and Magento paths, so one Cloudflare Worker route per host can set the `cje` cookie. Not shown by headers: who owns each Cloudflare zone, the plan, and whether Workers or Snippets are enabled (Q2).
