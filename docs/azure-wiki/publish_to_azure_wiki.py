@@ -29,6 +29,7 @@ PARENT_PAGE_ID = 3086  # the "Sophia" page
 API = "7.1"
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+SECTION = "EGW"  # folder page under Sophia that holds the EGW pages
 FEATURE = "Header-and-Navigation-Analytics"
 ATTACH_DIR = os.path.join(HERE, ".attachments")
 
@@ -80,9 +81,22 @@ def main():
     if status != 200:
         sys.exit(f"Could not read page {PARENT_PAGE_ID} (HTTP {status}): {page}")
     parent_path = page["path"]
-    feature_path = f"{parent_path}/{page_title(FEATURE)}"
+    section_path = f"{parent_path}/{SECTION}"
+    feature_path = f"{section_path}/{page_title(FEATURE)}"
     print(f"Sophia page: {parent_path}")
     print(f"New pages go under: {feature_path}")
+
+    # The EGW folder page must exist before pages can go under it.
+    url = f"{base_url()}/pages?path={urllib.parse.quote(section_path)}&api-version={API}"
+    status, _, _ = request("GET", url, token)
+    if status != 200:
+        if args.dry_run:
+            print(f"[dry run] create folder page {section_path}")
+        else:
+            status, resp, _ = request("PUT", url, token, {"content": "Eyeglass World analytics pages.\n\n[[_TOSP_]]\n"})
+            if status not in (200, 201):
+                sys.exit(f"Create of {section_path} failed (HTTP {status}): {resp}")
+            print(f"Created folder page {section_path}")
 
     # 2. Map file names to wiki paths.
     order = [l.strip() for l in open(os.path.join(HERE, FEATURE, ".order")) if l.strip()]

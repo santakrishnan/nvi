@@ -2,7 +2,7 @@
 
 This is the contract between the storefront code (EDS header blocks on Adobe Commerce) and GTM `GTM-MXQ3M2`. Code pushes these events; GTM routes them to GA4, the NV data centralizer and any media tag. Nothing in GTM should scrape the header DOM.
 
-This contract already includes the recommended schema changes (S1 to S10). The reason for each one is in [live-audit-report.md, section 4.1](./live-audit-report.md#41-changes-we-recommend-to-the-spreadsheets-events).
+This contract already includes the recommended schema changes (S1 to S10). The reason for each one is in [Live audit and gap report, section 4.1](./live-audit-report.md#41-changes-we-recommend-to-the-spreadsheets-events).
 
 ## 1. Helper
 
@@ -101,7 +101,7 @@ Never send: the search term, email, name, phone, address, latitude or longitude.
 
 ## 3. Code examples
 
-These are reference patterns, not the full implementation. The complete list of events the code must push is the table in section 2, and each event's code hook is listed in [live-audit-report.md, section 6 (C1 to C10)](./live-audit-report.md#6-changes-in-the-header-code-eds-blocks-on-adobe-commerce). The extra events recommended in the report (S11 to S15) are not in section 2 yet; add them once they are approved.
+These are reference patterns, not the full implementation. The complete list of events the code must push is the table in section 2, and each event's code hook is listed in [Live audit and gap report, section 6 (C1 to C10)](./live-audit-report.md#6-changes-in-the-header-code-eds-blocks-on-adobe-commerce). The extra events recommended in the report (S11 to S15) are not in section 2 yet; add them once they are approved.
 
 ```js
 // navigation.js: desktop menu open, once per open
