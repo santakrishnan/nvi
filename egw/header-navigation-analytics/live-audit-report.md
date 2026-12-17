@@ -246,7 +246,7 @@ The header is rendered by EDS blocks in the storefront repository (`blocks/heade
 
 ## 7. America's Best header tracking today
 
-America's Best runs the same EDS and Adobe Commerce header as Eyeglass World. We tested it on 2026-12-09 with the same method to find header tracking we could reuse.
+America's Best runs the same EDS and Adobe Commerce header as Eyeglass World. We tested it on 2026-12-15 with the same method to find header tracking we could reuse.
 
 | Site | GTM / GA4 | Header tracking today |
 |---|---|---|
@@ -288,4 +288,4 @@ These points come from checking the plan against the [NV Data Layer Implementati
 
 ### 9.2 Things to confirm
 
-- **Scheduler names.** The live AB and EGW scheduler apps push `schedulerPageChange` with a `stateName` (checked 2026-12-08), not the standard's `scheduler_start` ... `scheduler_complete`. That gap is outside this header story.
+- **Scheduler names.** The live AB and EGW scheduler apps push `schedulerPageChange` with a `stateName` (checked 2026-12-15), not the standard's `scheduler_start` ... `scheduler_complete`. That gap is outside this header story.

@@ -13,6 +13,6 @@ Analytics for the redesigned Eyeglass World header, mobile menu and site search 
 - [GTM import file (json)](/.attachments/egw-header-analytics-import.json): merge into a new workspace, never overwrite
 - [NV Data Layer Implementation Standard (pdf)](/.attachments/NV-Data-Layer-Implementation-Standard.pdf)
 
-**Status (2026-12-09):** none of the story's events are live. The three older header tags in GTM-MXQ3M2 no longer fire on the new header.
+**Status (2026-12-15):** none of the story's events are live. The three older header tags in GTM-MXQ3M2 no longer fire on the new header.
 
 Source and history: [santakrishnan/nvi on GitHub](https://github.com/santakrishnan/nvi/tree/main/egw/header-navigation-analytics).

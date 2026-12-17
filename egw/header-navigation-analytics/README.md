@@ -9,4 +9,4 @@
 | [gtm-setup-guide.md](./gtm-setup-guide.md) | Step-by-step GTM build (variables, triggers, GA4 tags, link_click replica, testing, publishing) and an importable file in gtm/ |
 | [datalayer-spec.md](./datalayer-spec.md) | Developer contract: `pushNav()` helper, event and parameter list, code hooks and QA test cases |
 
-Status (2026-12-09): none of the story's events are live; the three legacy header tags in GTM-MXQ3M2 v382 no longer fire on the EDS header.
+Status (2026-12-15): none of the story's events are live; the three legacy header tags in GTM-MXQ3M2 v382 no longer fire on the EDS header.
