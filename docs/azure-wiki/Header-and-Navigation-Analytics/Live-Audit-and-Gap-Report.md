@@ -77,7 +77,7 @@ On page load (home and category page), GTM sends `page_view` with `path`, `clean
 
 ## 4. Review of the proposed event schema
 
-The event schema in the [Event dictionary (xlsx)](/.attachments/EGW-Redesign-Analytics-Implementation.xlsx) is a good base. It uses one `nav_` prefix for all header events, lowercase snake_case names, a few events with parameters (rather than a separate event for every link) and a rule to keep the search term out of analytics. Our suggestions make it easier to report on: changes to its events (4.1), extra events (4.2) and rules for building them (4.3).
+The event schema in the [Event dictionary](/.attachments/EGW-Redesign-Analytics-Implementation.xlsx) is a good base. It uses one `nav_` prefix for all header events, lowercase snake_case names, a few events with parameters (rather than a separate event for every link) and a rule to keep the search term out of analytics. Our suggestions make it easier to report on: changes to its events (4.1), extra events (4.2) and rules for building them (4.3).
 
 ### 4.1 Changes we recommend to the spreadsheet's events
 
@@ -147,7 +147,7 @@ function onMenuClose(menu) { delete menu.dataset.navTracked; }
 
 **Missing today.** Nothing to fix yet, because the header sends no menu events. Build the guard in with the first push.
 
-**Reference.** Story AC1 and AC10; test cases T1 and T11 in [datalayer-spec.md](./Data-Layer-Contract.md).
+**Reference.** Story AC1 and AC10; test cases T1 and T11 in [Data layer contract](./Data-Layer-Contract.md).
 
 #### R3. Clear old values on every push
 
@@ -178,15 +178,13 @@ GA4 would then report a cart click as if it came from the Glasses menu.
 
 **References.** [GA4 configuration limits](https://support.google.com/analytics/answer/12229528); [GA4 event collection limits](https://support.google.com/analytics/answer/9267744).
 
-#### R5. Let GTM decide consent
+#### R5. Keep consent out of the header code
 
-**Rule.** The header code always pushes nav events. GTM decides whether they go to GA4, based on the visitor's OneTrust choice.
+**Rule.** The header code always pushes nav events and never checks consent. OneTrust records the visitor's choice and passes it to Google Consent Mode. GTM then fires or holds each tag based on that signal.
 
-**Why.** A data layer push sends nothing outside the browser by itself, so the code doesn't need to check consent. Keeping the decision in GTM means one rule in one place, as the NV Data Layer Implementation Standard requires.
+**Why.** A data layer push sends nothing outside the browser by itself, so the code doesn't need to check consent. OneTrust stays the single source of the decision, and GTM applies it in one place, as the NV Data Layer Implementation Standard requires.
 
-**Example.** A visitor declines analytics cookies in OneTrust. The code still pushes `nav_menu_open`. GTM's GA4 tag sees `analytics_storage = denied` and sends either nothing or a cookieless ping, depending on the Consent Mode setup.
-
-**Missing today.** The GA4 tags rely on Google's built-in consent checks. Those only work if OneTrust sets the Consent Mode defaults before GTM fires its first tag. Confirm this on the Consent tab of GTM Preview. Also check whether any media goal still uses the Bing "Main Nav" event before retiring it (G5).
+**Missing today.** Confirm in GTM Preview (Consent tab) that OneTrust sets the Consent Mode defaults before the first tag fires on a new visitor's first page. Check whether any media goal still uses the Bing "Main Nav" event before retiring it (G5).
 
 **References.** [Google consent mode overview](https://developers.google.com/tag-platform/security/concepts/consent-mode); NV Data Layer Implementation Standard, "Consent Mode Requirements".
 
@@ -211,7 +209,7 @@ This report covers the spreadsheet's 16 header and mobile-navigation events. The
 
 ## 5. Changes in GTM (GTM-MXQ3M2)
 
-A review of the whole container (privacy, broken and duplicate tags) is in [../gtm-container-review](https://github.com/santakrishnan/nvi/blob/main/egw/gtm-container-review/README.md).
+A review of the whole container (privacy, broken and duplicate tags) is in [GTM container review](https://github.com/santakrishnan/nvi/blob/main/egw/gtm-container-review/README.md).
 
 | # | Action | Detail |
 |---|---|---|
@@ -224,8 +222,8 @@ A review of the whole container (privacy, broken and duplicate tags) is in [../g
 | G7 | **Fix page context** | `page_view.store_number` and every trigger on `{{DL - pageType}}` (`campaign_click`, `prodstory_click`, `plp_click`, part of `pdp_click`) read keys the EDS site no longer pushes. Either read them from the code push in C2, or add a variable that reads `adobeDataLayer` page context. |
 | G8 | **Clean up listeners** | Version 382 installs 14 link-click and about 40 click listeners on every page, mostly tied to old markup. Remove the ones whose tags are retired. |
 | G9 | **Data centralizer** | Add the centralizer tag (or sGTM client) to the same `^nav_` trigger so the backend gets identical events, as in the tag strategy plan. |
-| G10 | **QA** | GTM Preview and GA4 DebugView, using the test cases in [datalayer-spec.md](./Data-Layer-Contract.md); publish only after every AC passes on desktop and mobile. |
-| G11 | **Baseline now (optional quick win, temporary under the NV standard; see 9.1)** | Add AB's generic `link_click` (`click_text`, `click_url`) plus a `link_area` variable to EGW so a pre-redesign baseline starts collecting before the code work ships (see section 7). Build steps: [gtm-setup-guide.md](./GTM-Implementation-Guide.md), Part B. |
+| G10 | **QA** | GTM Preview and GA4 DebugView, using the test cases in [Data layer contract](./Data-Layer-Contract.md); publish only after every AC passes on desktop and mobile. |
+| G11 | **Baseline now (optional quick win, temporary under the NV standard; see 9.1)** | Add AB's generic `link_click` (`click_text`, `click_url`) plus a `link_area` variable to EGW so a pre-redesign baseline starts collecting before the code work ships (see section 7). Build steps: [GTM implementation guide](./GTM-Implementation-Guide.md), Part B. |
 
 ## 6. Changes in the header code (EDS blocks on Adobe Commerce)
 
@@ -270,7 +268,7 @@ We analyzed the JavaScript the live site serves: `scripts/scripts.js`, `scripts/
 | J2 | **Patient and appointment IDs in the Adobe data layer.** `delayed.js` `getBookingDetails()` reads `bookingDetails` from localStorage and adds `appointmentId`, `patientID` and `storeId` to `adobeDataLayer.shopperContext`, which the Adobe Commerce events collector (`commerce.adobedc.net`) reads. We did not inspect the outgoing collector payload (it only exists after a booking). | Have privacy / HIPAA review confirm whether `patientID` leaves the browser. If it does, remove it or replace it with a non-health identifier. | High (to verify) |
 | J3 | **GTM is loaded twice.** `loadGTM()` in `scripts.js` appends `gtm.js?id=...` and then also injects the standard GTM snippet, which loads it again. | Keep only the standard snippet. | Medium |
 | J4 | **GTM loads late.** `loadGTM()` runs in `loadDelayed()` (after the page is visible) and after OneTrust. This helps page speed, but GTM's own click listeners miss any click made before it loads, and very short visits may not send `page_view`. | Keep it delayed for performance, and rely on code pushes for the header events: `dataLayer` pushes made before GTM loads are queued and replayed when it loads, auto click listeners are not. If GA4 session counts look low against server logs, test moving `loadGTM()` to `loadLazy()` and compare Core Web Vitals. | Medium |
-| J5 | **One codebase serves three brands.** `loadGTM()` maps the page's `brand` meta tag to `GTM-58BB9B` (America's Best), `GTM-MXQ3M2` (Eyeglass World) and `GTM-NMGRHQ8` (Military Optical). | Build the `nav_` events once in the shared header code and add `brand` from the existing `resolveBrand()`. AB and Military Optical then get the same events with no extra development. Build their GTM containers from the same template (guide in [gtm-setup-guide.md](./GTM-Implementation-Guide.md)). | High (saves work) |
+| J5 | **One codebase serves three brands.** `loadGTM()` maps the page's `brand` meta tag to `GTM-58BB9B` (America's Best), `GTM-MXQ3M2` (Eyeglass World) and `GTM-NMGRHQ8` (Military Optical). | Build the `nav_` events once in the shared header code and add `brand` from the existing `resolveBrand()`. AB and Military Optical then get the same events with no extra development. Build their GTM containers from the same template (guide in [GTM implementation guide](./GTM-Implementation-Guide.md)). | High (saves work) |
 | J6 | **Signed-in state already exists in code.** `delayed.js` sets `shopperContext.shopperId` to `logged-in` or `guest` from `getUserTokenCookie()`. | Reuse `getUserTokenCookie()` for `auth_state` in `pushNav()` and in the page-context push (C2), instead of building new logic. | Medium |
 | J7 | **Two data layers.** Page type, store and shopper context go only to `adobeDataLayer` (for the Adobe collector); GTM's `dataLayer` gets none of it, which is why `page_view.store_number` is empty and `pageType` triggers are dead. | Push the same page context to `dataLayer` from the same values (C2), before `loadGTM()`. Keep `nav_` events in `dataLayer` only; don't mirror them into `adobeDataLayer` unless Adobe Experience Platform will use them. | High |
 | J8 | **Consent is checked in two places.** `commerce.js` `getConsent()` maps OneTrust groups (1 essential, 2 experience, 3 functional, 4 targeting, 5 social) for the Adobe collector; GTM uses consent mode through OneTrust. | Don't gate `pushNav()` on consent in code: a `dataLayer` push sends nothing by itself, and GTM's consent checks decide what fires. Document the OneTrust group mapping once and use the same mapping in GTM. | Low |

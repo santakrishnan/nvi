@@ -3,10 +3,10 @@
 | Brand / site | Eyeglass World (www.eyeglassworld.com) |
 | Area | Global header, desktop mega-menu, mobile navigation drawer |
 | Persona | Magnus Product Owner |
-| Event dictionary | [EGW Redesign Analytics Implementation.xlsx](/.attachments/EGW-Redesign-Analytics-Implementation.xlsx) (sheet "Event Dictionary") |
+| Event dictionary | [EGW Redesign Analytics Implementation](/.attachments/EGW-Redesign-Analytics-Implementation.xlsx) (sheet "Event Dictionary") |
 | Design | [Figma: EGW Design Production](https://www.figma.com/design/6rNEyUcB8NlklIfpiHv77M/EGW---Design-Production?node-id=0-1&p=f&t=BGd19mecHhAQbmw7-0) |
-| Live audit | [live-audit-report.md](./Live-Audit-and-Gap-Report.md) |
-| Developer contract | [datalayer-spec.md](./Data-Layer-Contract.md) |
+| Live audit | [Live audit and gap report](./Live-Audit-and-Gap-Report.md) |
+| Developer contract | [Data layer contract](./Data-Layer-Contract.md) |
 
 ## Description
 
@@ -79,4 +79,4 @@ As the Magnus Product Owner, I want every header, navigation and interaction tra
 3. AC4 needs brand logos in the Brands menu. The live Brands menu is a text list only, so `source = logo` cannot be tested until the redesign ships.
 4. AC5 says "Schedule Exam"; the live button says "Book Exam". Labels should be stable snake_case keys (`schedule_exam`), not visible text.
 5. AC10 needs a nearest-store card in the mobile menu. The live mobile menu has none today.
-6. The story references "EGW Redesign Header, Navigation and Footer Analytics Implementation.xlsx"; the file in this repo is `EGW Redesign Analytics Implementation.xlsx`.
+6. The story calls the spreadsheet "EGW Redesign Header, Navigation and Footer Analytics Implementation"; the attached event dictionary is titled "EGW Redesign Analytics Implementation". Confirm they are the same file.

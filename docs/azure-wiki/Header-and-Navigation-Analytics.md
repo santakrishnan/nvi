@@ -9,9 +9,9 @@ Analytics for the redesigned Eyeglass World header, mobile menu and site search 
 
 **Files**
 
-- [Event dictionary (xlsx)](/.attachments/EGW-Redesign-Analytics-Implementation.xlsx)
-- [GTM import file (json)](/.attachments/egw-header-analytics-import.json): merge into a new workspace, never overwrite
-- [NV Data Layer Implementation Standard (pdf)](/.attachments/NV-Data-Layer-Implementation-Standard.pdf)
+- [Event dictionary](/.attachments/EGW-Redesign-Analytics-Implementation.xlsx)
+- [GTM import file](/.attachments/egw-header-analytics-import.json): merge into a new workspace, never overwrite
+- [NV Data Layer Implementation Standard](/.attachments/NV-Data-Layer-Implementation-Standard.pdf)
 
 **Status (2026-12-15):** none of the story's events are live. The three older header tags in GTM-MXQ3M2 no longer fire on the new header.
 

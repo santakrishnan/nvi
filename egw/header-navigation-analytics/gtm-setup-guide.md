@@ -2,10 +2,10 @@
 
 This guide builds the GTM side of the header analytics from scratch in **GTM-MXQ3M2** (Eyeglass World), sending to **GA4 G-C2W8RN4B60**. It covers two things:
 
-- **Part A: the `nav_` events.** One trigger and one GA4 event tag route every `nav_*` event the header code pushes (contract: [datalayer-spec.md](./datalayer-spec.md)).
+- **Part A: the `nav_` events.** One trigger and one GA4 event tag route every `nav_*` event the header code pushes (contract: [Data layer contract](./datalayer-spec.md)).
 - **Part B: a catch-all `link_click`.** A replica of the tag America's Best (GTM-58BB9B) already runs, plus a `link_area` parameter, so EGW starts collecting a baseline before the code work ships.
 
-Every setting is listed field by field, in the same order as the GTM screens. An importable file with the same setup is in [gtm/egw-header-analytics-import.json](./gtm/egw-header-analytics-import.json) (see section 9).
+Every setting is listed field by field, in the same order as the GTM screens. An importable file with the same setup is in [GTM import file](./gtm/egw-header-analytics-import.json) (see section 9).
 
 Naming convention used below: `DLV -` data layer variable, `CJS -` custom JavaScript variable, `CONST -` constant, `CE -` custom event trigger, `LC -` link click trigger, `GA4 -` GA4 tag.
 
@@ -260,7 +260,7 @@ Expected: in Tag Assistant, `GA4 - Event - nav_* (dynamic)` under **Tags Fired**
 
 ### 6.3 Test with the real code
 
-When the developers deploy to a test environment, run test cases T1 to T13 in [datalayer-spec.md](./datalayer-spec.md#4-test-cases-gtm-preview--ga4-debugview) on desktop and on a phone (or the browser's mobile emulation), and tick each acceptance criterion in [story.md](./story.md).
+When the developers deploy to a test environment, run test cases T1 to T13 in [Data layer contract](./datalayer-spec.md#4-test-cases-gtm-preview--ga4-debugview) on desktop and on a phone (or the browser's mobile emulation), and tick each acceptance criterion in [Story and acceptance criteria](./story.md).
 
 ### 6.4 What a failure usually means
 
@@ -288,13 +288,13 @@ Suggested order: publish Part B (`link_click`) now to start the baseline; publis
 
 ## 8. Clean-up of the old header tags (after the nav events are live)
 
-From [live-audit-report.md](./live-audit-report.md) action G5: pause, then delete after one release, `main_nav_click` + Bing "Main Nav", `find_a_store_click`, the `/store-locations` branch of `find_a_store`, and the Bing "Find a Store" click tag. They match 0 elements on the live site, so pausing them changes no data.
+From [Live audit and gap report](./live-audit-report.md) action G5: pause, then delete after one release, `main_nav_click` + Bing "Main Nav", `find_a_store_click`, the `/store-locations` branch of `find_a_store`, and the Bing "Find a Store" click tag. They match 0 elements on the live site, so pausing them changes no data.
 
 ---
 
 ## 9. Importing instead of building by hand
 
-[gtm/egw-header-analytics-import.json](./gtm/egw-header-analytics-import.json) contains the variables, triggers and tags from sections 2 to 4.
+[GTM import file](./gtm/egw-header-analytics-import.json) contains the variables, triggers and tags from sections 2 to 4.
 
 1. **Admin > Import Container**, choose the file.
 2. Workspace: **New** (name it `EGW header analytics import`).
