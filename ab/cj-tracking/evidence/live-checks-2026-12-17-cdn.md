@@ -2,7 +2,7 @@
 
 Method: browser on a US profile. On each site, a same-origin `fetch()` with `cache: 'no-store'` read the response headers `server`, `cf-ray`, `cf-cache-status`, `via`, `x-cache` and `x-served-by`. `server: cloudflare` plus a `cf-ray` ID means Cloudflare answered the request. `x-served-by: cache-<pop>-...` and `via: varnish` are Fastly, Adobe's CDN for Edge Delivery Services and Commerce Cloud.
 
-| Site | Page | Status | Cloudflare (`server`, `cf-ray`) | `cf-cache-status` | Behind Cloudflare |
+| Site | Page | Status | Cloudflare (`server`, `cf-ray`) | `cf-cache-status` | Origin behind Cloudflare |
 |---|---|---|---|---|---|
 | www.americasbest.com | `/` (EDS) | 200 | Yes | HIT | Fastly |
 | | `/eyeglasses` (EDS) | 200 | Yes | DYNAMIC | Fastly |
