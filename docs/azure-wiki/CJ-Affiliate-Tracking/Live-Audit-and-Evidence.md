@@ -7,7 +7,7 @@
 | Method | Claude's built-in browser on a US desktop profile with all OneTrust groups granted (`1:1,2:1,3:1,4:1,SSPD_BG:1`), so consent did not block anything |
 | Tag managers checked | GTM `GTM-58BB9B` live **v842**; Adobe Launch library `launch-3ebf5bd3c5e3` (and its 2 rule files) |
 | Also checked | EGW `GTM-MXQ3M2` v385, Discount Contacts `GTM-WVS9RP` v400, nationalvision.com `GTM-PLG6L8` v55, and www.discountcontacts.com landing |
-| Inputs reviewed | [story.md](./Story-and-Acceptance-Criteria.md) (spike 115366 + story 111880), the CJ email thread (24 Nov to 1 Dec 2026), CJ Universal Tag Integration PDFs for AB and DCL (v4.3, 24 Nov 2026), [NV Data Layer Implementation Standard](/.attachments/NV-Data-Layer-Implementation-Standard.pdf) |
+| Inputs reviewed | [story.md](./Story-and-Acceptance-Criteria.md) (spike 115366 + story 111880), the CJ email thread (24 Nov to 1 Dec 2026), CJ Universal Tag Integration PDFs for AB and DCL (v4.3, 24 Nov 2026), [NV Data Layer Implementation Standard](https://dev.azure.com/NVIDevOps/Unified%20Commerce/_wiki/wikis/Unified-Commerce.wiki/3182/Data-Layer-Implementation-Standard) |
 | CJ program | America's Best Eyecare + Eyewear, CID 7997549. Enterprise ID **1603199**, Action "Website Purchase" **524832**, Tag ID **1459550040418** |
 | Design (supersedes section 5 where they differ) | [design.md](./Implementation-Design.md) |
 | Implementation guide | [implementation-guide.md](./GTM-and-Edge-Implementation-Guide.md) |

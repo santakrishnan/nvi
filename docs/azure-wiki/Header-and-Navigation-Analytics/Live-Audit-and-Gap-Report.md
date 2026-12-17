@@ -278,7 +278,7 @@ We analyzed the JavaScript the live site serves: `scripts/scripts.js`, `scripts/
 
 ## 9. Open points
 
-These points come from checking the plan against the [NV Data Layer Implementation Standard](/.attachments/NV-Data-Layer-Implementation-Standard.pdf).
+These points come from checking the plan against the [NV Data Layer Implementation Standard](https://dev.azure.com/NVIDevOps/Unified%20Commerce/_wiki/wikis/Unified-Commerce.wiki/3182/Data-Layer-Implementation-Standard).
 
 ### 9.1 Exception to agree
 

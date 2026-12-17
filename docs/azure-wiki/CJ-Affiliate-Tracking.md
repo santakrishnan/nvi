@@ -9,10 +9,9 @@ CJ Affiliate (Commission Junction) tracking for National Vision brands: how affi
 | [Story and acceptance criteria](./CJ-Affiliate-Tracking/Story-and-Acceptance-Criteria.md) | Product, QA | Spike 115366 and build story 111880 |
 | [Design review notes](./CJ-Affiliate-Tracking/Design-Review-Notes.md) | Analytics, architects | How the two design drafts were compared and merged |
 
-**Files**
+**Related**
 
-- [CJ Affiliate Tracking - Final Implementation Design (17 Dec 2026)](/.attachments/CJ-Affiliate-Tracking-Final-Implementation-Design-2026-12-17.pdf)
-- [NV Data Layer Implementation Standard](/.attachments/NV-Data-Layer-Implementation-Standard.pdf)
+- [NV Data Layer Implementation Standard](https://dev.azure.com/NVIDevOps/Unified%20Commerce/_wiki/wikis/Unified-Commerce.wiki/3182/Data-Layer-Implementation-Standard)
 - CJ's integration PDFs for AB and DCL and the CJ email thread are kept in the repo (CJ marks its PDFs as not for redistribution): [ab/cj-tracking on GitHub](https://github.com/santakrishnan/nvi/tree/main/ab/cj-tracking)
 
 **Status (2026-12-17):** design proposed, nothing CJ-related live on any NV site yet. Open decisions are listed in section 9 of the design.

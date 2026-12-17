@@ -4,9 +4,9 @@
 |---|---|
 | Scope | America's Best (AB, CID 7997549) and Discount Contacts (DCL, CID 7997551). EGW once it has a CID. |
 | Stories | Spike 115366, build story 111880 ([story.md](./Story-and-Acceptance-Criteria.md)) |
-| Status | Proposed design, 2026-12-17. Merges Koushik Chandra Das's *Final Implementation Design* ([PDF](/.attachments/CJ-Affiliate-Tracking-Final-Implementation-Design-2026-12-17.pdf)) with the live audit ([live-audit-report.md](./Live-Audit-and-Evidence.md)). |
+| Status | Proposed design, 2026-12-17. Merges Koushik Chandra Das's *Final Implementation Design* (17 Dec 2026; content fully merged here, see [team-design-review.md](./Design-Review-Notes.md)) with the live audit ([live-audit-report.md](./Live-Audit-and-Evidence.md)). |
 | Build detail | [implementation-guide.md](./GTM-and-Edge-Implementation-Guide.md) (GTM, edge cookie), [concurrent-tracking.md](./Concurrent-Tracking-and-Testing.md) (server-side send and testing) |
-| Standard | [NV Data Layer Implementation Standard](/.attachments/NV-Data-Layer-Implementation-Standard.pdf) |
+| Standard | [NV Data Layer Implementation Standard](https://dev.azure.com/NVIDevOps/Unified%20Commerce/_wiki/wikis/Unified-Commerce.wiki/3182/Data-Layer-Implementation-Standard) |
 
 Each section below follows the same pattern: the options, our evaluation and the recommendation, then what to implement.
 
@@ -295,7 +295,7 @@ Full test matrix: [concurrent-tracking.md](./Concurrent-Tracking-and-Testing.md)
 ## 10. References
 
 - CJ AB and DCL integration PDFs (v4.3, 24 Nov 2026) and the CJ email thread, in this folder
-- Koushik Chandra Das, *CJ Affiliate Tracking - Final Implementation Design*, 17 Dec 2026, in this folder
+- Koushik Chandra Das, *CJ Affiliate Tracking - Final Implementation Design*, 17 Dec 2026 (merged into this document)
 - CJ Docs: [Google Tag Manager implementation](https://docs.cj.com/docs/google-tag-manager-implementation), [HTTP cookie](https://docs.cj.com/docs/http-cookie), [Click events](https://docs.cj.com/docs/click-events), [Universal Tag](https://docs.cj.com/docs/universal-tag), [Universal Tag implementation](https://docs.cj.com/docs/universal-tag-implementation), [Universal Tag validation](https://docs.cj.com/docs/universal-tag-validation), [Concurrent tracking](https://docs.cj.com/docs/concurrent-tracking-overview), [S2S implementation](https://docs.cj.com/docs/s2s-implementation), [New Orders API implementation](https://docs.cj.com/docs/neworders-api-implementation), [Consent Signal](https://docs.cj.com/docs/consent-signal-and-loyalty-exemption)
-- NV Data Layer Implementation Standard, [standards/](https://github.com/santakrishnan/nvi/tree/main/standards)
+- NV Data Layer Implementation Standard, [standards/](https://dev.azure.com/NVIDevOps/Unified%20Commerce/_wiki/wikis/Unified-Commerce.wiki/3182/Data-Layer-Implementation-Standard)
 - Live audit and evidence: [live-audit-report.md](./Live-Audit-and-Evidence.md), [evidence/](https://github.com/santakrishnan/nvi/blob/main/ab/cj-tracking/evidence/live-checks-2026-12-15.md)

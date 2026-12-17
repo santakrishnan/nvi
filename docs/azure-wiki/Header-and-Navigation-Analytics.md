@@ -11,7 +11,7 @@ Analytics for the redesigned Eyeglass World header, mobile menu and site search 
 
 - [Event dictionary](/.attachments/EGW-Redesign-Analytics-Implementation.xlsx)
 - [GTM import file](/.attachments/egw-header-analytics-import.json): merge into a new workspace, never overwrite
-- [NV Data Layer Implementation Standard](/.attachments/NV-Data-Layer-Implementation-Standard.pdf)
+- [NV Data Layer Implementation Standard](https://dev.azure.com/NVIDevOps/Unified%20Commerce/_wiki/wikis/Unified-Commerce.wiki/3182/Data-Layer-Implementation-Standard)
 
 **Status (2026-12-15):** none of the story's events are live. The three older header tags in GTM-MXQ3M2 no longer fire on the new header.
 

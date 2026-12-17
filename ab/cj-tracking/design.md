@@ -4,7 +4,7 @@
 |---|---|
 | Scope | America's Best (AB, CID 7997549) and Discount Contacts (DCL, CID 7997551). EGW once it has a CID. |
 | Stories | Spike 115366, build story 111880 ([story.md](./story.md)) |
-| Status | Proposed design, 2026-12-17. Merges Koushik Chandra Das's *Final Implementation Design* ([PDF](./CJ%20Affiliate%20Tracking%20-%20Final%20Implementation%20Design%20%28Koushik%2C%202026-12-17%29.pdf)) with the live audit ([live-audit-report.md](./live-audit-report.md)). |
+| Status | Proposed design, 2026-12-17. Merges Koushik Chandra Das's *Final Implementation Design* (17 Dec 2026; content fully merged here, see [team-design-review.md](./team-design-review.md)) with the live audit ([live-audit-report.md](./live-audit-report.md)). |
 | Build detail | [implementation-guide.md](./implementation-guide.md) (GTM, edge cookie), [concurrent-tracking.md](./concurrent-tracking.md) (server-side send and testing) |
 | Standard | [NV Data Layer Implementation Standard](../../standards/data-layer-implementation-standard.pdf) |
 
@@ -295,7 +295,7 @@ Full test matrix: [concurrent-tracking.md](./concurrent-tracking.md) section 4.
 ## 10. References
 
 - CJ AB and DCL integration PDFs (v4.3, 24 Nov 2026) and the CJ email thread, in this folder
-- Koushik Chandra Das, *CJ Affiliate Tracking - Final Implementation Design*, 17 Dec 2026, in this folder
+- Koushik Chandra Das, *CJ Affiliate Tracking - Final Implementation Design*, 17 Dec 2026 (merged into this document)
 - CJ Docs: [Google Tag Manager implementation](https://docs.cj.com/docs/google-tag-manager-implementation), [HTTP cookie](https://docs.cj.com/docs/http-cookie), [Click events](https://docs.cj.com/docs/click-events), [Universal Tag](https://docs.cj.com/docs/universal-tag), [Universal Tag implementation](https://docs.cj.com/docs/universal-tag-implementation), [Universal Tag validation](https://docs.cj.com/docs/universal-tag-validation), [Concurrent tracking](https://docs.cj.com/docs/concurrent-tracking-overview), [S2S implementation](https://docs.cj.com/docs/s2s-implementation), [New Orders API implementation](https://docs.cj.com/docs/neworders-api-implementation), [Consent Signal](https://docs.cj.com/docs/consent-signal-and-loyalty-exemption)
 - NV Data Layer Implementation Standard, [standards/](../../standards/)
 - Live audit and evidence: [live-audit-report.md](./live-audit-report.md), [evidence/](./evidence/live-checks-2026-12-15.md)

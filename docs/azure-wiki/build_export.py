@@ -6,8 +6,10 @@ For each feature the script:
   - copies each source page to docs/azure-wiki/<page>/<wiki name>.md, dropping the
     first "# " title (the wiki uses the file name as the title) and adding a
     table of contents unless the page is listed in "no_toc";
-  - rewrites links: to other pages of the feature, to attachments, and anything
-    else in the repo to its GitHub URL, so no link points at a file the wiki lacks;
+  - rewrites links: repo paths listed in "link_map" (for example the NV standard)
+    to their wiki page, links to other pages of the feature, to attachments, and
+    anything else in the repo to its GitHub URL, so no link points at a file the
+    wiki lacks;
   - converts ```mermaid blocks to the wiki's ::: mermaid syntax;
   - copies attachments to docs/azure-wiki/.attachments/;
   - writes the .order file from the order in wiki.json.
@@ -47,6 +49,7 @@ def make_fixer(cfg, feat, is_overview):
     pages = {repo_path(source, src): dst for src, dst in feat["pages"]}
     attach = {repo_path(source, src): name for src, name in feat.get("attachments", {}).items()}
     prefix = f"./{feat['page']}/" if is_overview else "./"
+    link_map = {k: v for k, v in cfg.get("link_map", {}).items() if not k.startswith("_")}
 
     def fix_link(m):
         target = m.group(1)
@@ -55,6 +58,8 @@ def make_fixer(cfg, feat, is_overview):
         path, _, anchor = target.partition("#")
         anchor = f"#{anchor}" if anchor else ""
         full = repo_path(source, path)
+        if full in link_map:
+            return f"]({link_map[full]})"
         if full in pages:
             return f"]({prefix}{pages[full]}.md{anchor})"
         if full in attach:

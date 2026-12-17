@@ -10,6 +10,11 @@
   },
   "github": "https://github.com/santakrishnan/nvi",
   "branch": "main",
+  "link_map": {
+    "_note": "Repo paths (from the repo root) that link to an existing wiki page or URL instead of GitHub or an attachment. Applies to every feature.",
+    "standards/data-layer-implementation-standard.pdf": "https://dev.azure.com/NVIDevOps/Unified%20Commerce/_wiki/wikis/Unified-Commerce.wiki/3182/Data-Layer-Implementation-Standard",
+    "standards": "https://dev.azure.com/NVIDevOps/Unified%20Commerce/_wiki/wikis/Unified-Commerce.wiki/3182/Data-Layer-Implementation-Standard"
+  },
   "features": {
     "egw-header-navigation": {
       "section": "EGW",
@@ -39,8 +44,7 @@
       ],
       "attachments": {
         "EGW Redesign Analytics Implementation.xlsx": "EGW-Redesign-Analytics-Implementation.xlsx",
-        "gtm/egw-header-analytics-import.json": "egw-header-analytics-import.json",
-        "../../standards/data-layer-implementation-standard.pdf": "NV-Data-Layer-Implementation-Standard.pdf"
+        "gtm/egw-header-analytics-import.json": "egw-header-analytics-import.json"
       }
     },
     "cj-affiliate-tracking": {
@@ -76,10 +80,7 @@
       "no_toc": [
         "story.md"
       ],
-      "attachments": {
-        "CJ Affiliate Tracking - Final Implementation Design (Koushik, 2026-12-17).pdf": "CJ-Affiliate-Tracking-Final-Implementation-Design-2026-12-17.pdf",
-        "../../standards/data-layer-implementation-standard.pdf": "NV-Data-Layer-Implementation-Standard.pdf"
-      }
+      "attachments": {}
     }
   }
 }

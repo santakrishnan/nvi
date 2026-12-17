@@ -55,4 +55,6 @@ What the build does to each source page:
 - rewrites links to other pages of the feature and to attachments; any other repo link becomes a GitHub link, so nothing points at a file the wiki doesn't have (code blocks are left alone);
 - converts ` ```mermaid ` blocks to the wiki's `::: mermaid` syntax.
 
+Links to repo files that already have a wiki page (for example the NV Data Layer Implementation Standard, wiki page 3182) go in `link_map` in `wiki.json`; the build points them at the wiki page for every feature, so the file isn't uploaded again.
+
 Attachment names must be unique across the whole wiki. An attachment already in the wiki is kept unless `--update-attachments` is used.
