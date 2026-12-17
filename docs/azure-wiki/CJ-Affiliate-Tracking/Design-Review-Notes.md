@@ -1,6 +1,6 @@
 [[_TOC_]]
 
-Compared against `ab/cj-tracking/` on main of the nvi repo (live-audit-report.md, implementation-guide.md, concurrent-tracking.md), the NV Data Layer Implementation Standard (`standards/`) and CJ Docs (read 15 Dec 2026).
+Compared against `ab/cj-tracking/` on main of the nvi repo (Live Audit and Evidence, GTM and Edge Implementation Guide, Concurrent Tracking and Testing), the NV Data Layer Implementation Standard (`standards/`) and CJ Docs (read 15 Dec 2026).
 
 ## 1. Verdict
 
@@ -43,14 +43,14 @@ Suggested merged outline:
 |---|---|---|---|
 | T1 | **Dedicated CJ order mapper in a new Magento module**, publishing a CJ-ready event for GTM. It calculates the CJ amount and items from the finalized order | Better than our plan to rebuild values in GTM from the legacy `ecommerce.purchase` push. Their finding is that the push has **no distinct subtotal, item discount or row total**, and `revenue` is the grand total. Calculating it in Magento from the order record is more accurate, and the same mapper can feed the server-side send. | Replace `CJ - Order Amount`, `CJ - Order Discount` and `CJ - Items` logic in guide section 2 with data layer reads from the mapper's event. |
 | T2 | **Frame and lens (parent/child) representation** must be agreed | AB orders combine frames, lenses and add-ons, often as configurable or bundled products. Sending both parent and child lines double-counts; sending only one loses SKUs. We did not cover this. | New row in report section 4 (R13) and Q list (Kamalesh). |
-| T3 | **Virtual orders** (no shipping address) must not break the mapper | Contacts subscriptions, gift cards or exam deposits can be virtual. | Build note in concurrent-tracking.md B3. |
-| T4 | **Conversion record keyed by website + increment ID** for idempotency, with delivery state | Clean way to guard refresh, route changes and S2S retries. We only had a sessionStorage guard plus CJ's own de-duplication. | concurrent-tracking.md B6 and guide section 4. |
+| T3 | **Virtual orders** (no shipping address) must not break the mapper | Contacts subscriptions, gift cards or exam deposits can be virtual. | Build note in Concurrent Tracking and Testing B3. |
+| T4 | **Conversion record keyed by website + increment ID** for idempotency, with delivery state | Clean way to guard refresh, route changes and S2S retries. We only had a sessionStorage guard plus CJ's own de-duplication. | Concurrent Tracking and Testing B6 and guide section 4. |
 | T5 | **Order Subtotal on the cart page** (`cartSubtotal`) in the Site Page Tag | It is a CJ field we left out. CJ: cart pages only, before tax, shipping and discounts. | Guide section 0/2 (new variable), requirements matrix. |
 | T6 | **Unknown external referrer = blank**, not Direct and not Affiliate | Better than ours: our variable labels unknown referrers `Affiliate`, which would inflate affiliate journeys in CCJ. | Fix `CJ - Referring Channel` in the guide. |
 | T7 | **"Do not load duplicate CJ tags from multiple containers on one page"** | Relevant to AB: the consent-dip work found that AEM's `loadGTM()` loads gtm.js twice. GTM normally ignores a second load of the same container, but this should be tested so CJ doesn't fire twice. | Test case in report section 8. |
 | T8 | **Expected network requests** for validation: `tag.js`, `pageInfo`, `seteventid` (on affiliate clicks), `emjcd` | Concrete things a tester can filter for in DevTools. | Report section 8, test plan. |
 | T9 | **Failed checkout / unsuccessful payment: conversion must not fire** | Scenario we didn't list. | Test plan. |
-| T10 | **"Do not enable the S2S sender until the account endpoint and duplicate-handling contract are configured"** | Sensible release gate. | concurrent-tracking.md section 4. |
+| T10 | **"Do not enable the S2S sender until the account endpoint and duplicate-handling contract are configured"** | Sensible release gate. | Concurrent Tracking and Testing section 4. |
 | T11 | **No customer email, phone, address, customerId or full purchase object to CJ** | Same principle as our R8; theirs is a useful explicit list. | Merge into R8 wording. |
 
 ## 4. What ours has that theirs is missing (keep / merge in)

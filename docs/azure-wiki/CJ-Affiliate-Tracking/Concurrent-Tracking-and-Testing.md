@@ -2,7 +2,7 @@
 
 Source: CJ Docs, *Concurrent Tracking & Server-Side* section (read 2026-12-15): [Overview](https://docs.cj.com/docs/concurrent-tracking-overview), [New Orders API](https://docs.cj.com/docs/neworders-api) ([implementation](https://docs.cj.com/docs/neworders-api-implementation), [testing](https://docs.cj.com/docs/neworders-api-validation)), [Server-to-Server](https://docs.cj.com/docs/s2s) ([implementation](https://docs.cj.com/docs/s2s-implementation), [testing](https://docs.cj.com/docs/s2s-testing)), [New Orders Data File](https://docs.cj.com/docs/neworders-datafile), [GTM Server-Side](https://docs.cj.com/docs/googletagmanager-serverside), [Server-side click ID storage](https://docs.cj.com/docs/server-side-noncookie), [API authentication](https://docs.cj.com/docs/api-authentication). Also page 14 of CJ's AB integration PDF.
 
-Story status: out of scope for 111880 and proposed as a child story. This page is the input for that story. Design decisions: [design.md](./Implementation-Design.md) section 5.
+Story status: out of scope for 111880 and proposed as a child story. This page is the input for that story. Design decisions: [Implementation Design](./Implementation-Design.md) section 5.
 
 ## 1. What it is
 
@@ -34,13 +34,13 @@ What it does **not** fix: the click ID still has to reach the site and be saved.
 | **New Orders Data File** | Nightly CSV of orders (with `cjEvent`) to CJ | Batch | Bulk reconciliation | Good if the data team prefers a warehouse export; slower. |
 | sGTM partner (Stape, Addingwell) | Server-side GTM container with a ready CJ tag | Real time | Can also set the `cje` cookie | Only if NV adopts server-side GTM (see the tag-strategy plan). Adds hosting. |
 
-**Decision open ([design.md](./Implementation-Design.md) Q15, Atit).** Koushik's design recommends the **S2S postback** (real time, simple, no token); this page originally recommended the **New Orders API** because the same API handles cancellations and restatements and returns a `submissionId`. Choose S2S for launch if corrections will stay manual or bulk-file; choose the API if the returns/cancellations story follows soon. Either way, send asynchronously through Magento's message queue so checkout never waits on CJ; the Magento work is the same, only the final call differs.
+**Decision open ([Implementation Design](./Implementation-Design.md) Q15, Atit).** Koushik's design recommends the **S2S postback** (real time, simple, no token); this page originally recommended the **New Orders API** because the same API handles cancellations and restatements and returns a `submissionId`. Choose S2S for launch if corrections will stay manual or bulk-file; choose the API if the returns/cancellations story follows soon. Either way, send asynchronously through Magento's message queue so checkout never waits on CJ; the Magento work is the same, only the final call differs.
 
 ## 3. What has to be built
 
 | # | Piece | Owner (from story) | Notes |
 |---|---|---|---|
-| B1 | `cje` cookie set by the server (edge Worker or Magento endpoint) | Frontend + infra | See [live-audit-report.md](./Live-Audit-and-Evidence.md) section 5.1. Same cookie the tag uses. |
+| B1 | `cje` cookie set by the server (edge Worker or Magento endpoint) | Frontend + infra | See [Live Audit and Evidence](./Live-Audit-and-Evidence.md) section 5.1. Same cookie the tag uses. |
 | B2 | CJ conversion record | Backend (Kamalesh) | On order placement (for example `sales_order_place_after`), create a record keyed by **website + order increment ID** holding the `cje` value read from the request cookie, the capture time, the payload hash and delivery state. Magento pages run on the same host, so the cookie is sent with checkout requests. The same record stops the browser `cj_purchase_ready` push from repeating on refresh. |
 | B3 | Send job | Backend | Queue consumer builds the payload with the **same CJ order mapper** that feeds `cj_purchase_ready` (design section 4), from the order record, and calls CJ. Only orders with a stored `cje` value are sent (CJ fails orders with no `cjEvent`). Virtual orders (no shipping address) must not fail. |
 | B4 | Same values as the tag | Backend | Because the browser and server payloads come from one mapper, `orderId`, `amount`, `discount`, SKUs and prices match by construction, including the agreed frame + lens item representation (design Q13). Use the order increment ID in both. |

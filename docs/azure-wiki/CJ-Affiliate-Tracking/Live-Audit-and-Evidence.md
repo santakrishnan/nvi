@@ -7,10 +7,10 @@
 | Method | Claude's built-in browser on a US desktop profile with all OneTrust groups granted (`1:1,2:1,3:1,4:1,SSPD_BG:1`), so consent did not block anything |
 | Tag managers checked | GTM `GTM-58BB9B` live **v842**; Adobe Launch library `launch-3ebf5bd3c5e3` (and its 2 rule files) |
 | Also checked | EGW `GTM-MXQ3M2` v385, Discount Contacts `GTM-WVS9RP` v400, nationalvision.com `GTM-PLG6L8` v55, and www.discountcontacts.com landing |
-| Inputs reviewed | [story.md](./Story-and-Acceptance-Criteria.md) (spike 115366 + story 111880), the CJ email thread (24 Nov to 1 Dec 2026), CJ Universal Tag Integration PDFs for AB and DCL (v4.3, 24 Nov 2026), [NV Data Layer Implementation Standard](https://dev.azure.com/NVIDevOps/Unified%20Commerce/_wiki/wikis/Unified-Commerce.wiki/3182/Data-Layer-Implementation-Standard) |
+| Inputs reviewed | [Story and Acceptance Criteria](./Story-and-Acceptance-Criteria.md) (spike 115366 + story 111880), the CJ email thread (24 Nov to 1 Dec 2026), CJ Universal Tag Integration PDFs for AB and DCL (v4.3, 24 Nov 2026), [NV Data Layer Implementation Standard](https://dev.azure.com/NVIDevOps/Unified%20Commerce/_wiki/wikis/Unified-Commerce.wiki/3182/Data-Layer-Implementation-Standard) |
 | CJ program | America's Best Eyecare + Eyewear, CID 7997549. Enterprise ID **1603199**, Action "Website Purchase" **524832**, Tag ID **1459550040418** |
-| Design (supersedes section 5 where they differ) | [design.md](./Implementation-Design.md) |
-| Implementation guide | [implementation-guide.md](./GTM-and-Edge-Implementation-Guide.md) |
+| Design (supersedes section 5 where they differ) | [Implementation Design](./Implementation-Design.md) |
+| Implementation guide | [GTM and Edge Implementation Guide](./GTM-and-Edge-Implementation-Guide.md) |
 
 ## 1. Summary
 
@@ -21,7 +21,7 @@
 | 1. `cje` click-ID cookie | **No** | Landing on `/eyeglasses?cjevent=…` (EDS page) and `/checkout/cart/?cjevent=…` (Magento page) set no `cje` cookie and nothing in localStorage or sessionStorage. |
 | 2a. Site page tag | **No** | No request to `mczbf.com`, `emjcd.com`, `sjwoe.com`, `cj.dotomi.com` or `*.cj.com`; `window.cj` is undefined; no `#cjapitag` script. |
 | 2b. Conversion tag | **No** | GTM v842 and the Adobe Launch library contain no CJ tag, no CJ IDs (1603199, 524832, 1459550040418), no `cjevent`/`cje` variable. |
-| 3. Concurrent (server-side) tracking | Not observable from the browser | Nothing in the front end refers to it; needs a backend check (Atit/Kamalesh). What it is, how to build and test it: [concurrent-tracking.md](./Concurrent-Tracking-and-Testing.md). |
+| 3. Concurrent (server-side) tracking | Not observable from the browser | Nothing in the front end refers to it; needs a backend check (Atit/Kamalesh). What it is, how to build and test it: [Concurrent Tracking and Testing](./Concurrent-Tracking-and-Testing.md). |
 | 4. Product feed, cancellations, restatements | Not observable | Out of scope for 111880 per the story. |
 
 The same scan of the EGW, DCL and nationalvision.com GTM containers found **no CJ code either**, and www.discountcontacts.com with `?cjevent=` set no cookie and loaded no CJ script. So the "older AB setup" mentioned on the CJ call is not live in any published container. It may still exist as **paused tags or unpublished workspace items**, which never appear in the published `gtm.js`; Mrinmay should check the GTM UI (Tags filtered by "cj" / "commission", including paused) before we treat this as a clean build. CJ's own advice is not to reuse old tags anyway, because the IDs above are new.
@@ -310,4 +310,4 @@ CJ's docs say the conversion tag must fire for affiliate **and** non-affiliate o
 
 ## 10. Evidence
 
-Raw results of each browser check are in [evidence/live-checks-2026-12-15.md](https://github.com/santakrishnan/nvi/blob/main/ab/cj-tracking/evidence/live-checks-2026-12-15.md).
+Raw results of each browser check are in [Live checks 2026-12-15](https://github.com/santakrishnan/nvi/blob/main/ab/cj-tracking/evidence/live-checks-2026-12-15.md).

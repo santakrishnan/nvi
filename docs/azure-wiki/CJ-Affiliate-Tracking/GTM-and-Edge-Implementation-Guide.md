@@ -1,6 +1,6 @@
 [[_TOC_]]
 
-Build steps for the design in [design.md](./Implementation-Design.md): an edge-set `cje` cookie, CJ's community template in GTM, and order values supplied by the Magento CJ order mapper (`cj_purchase_ready`). Written for AB (GTM-58BB9B); DCL (GTM-WVS9RP) uses the same steps with its own IDs and cookie domain.
+Build steps for the design in [Implementation Design](./Implementation-Design.md): an edge-set `cje` cookie, CJ's community template in GTM, and order values supplied by the Magento CJ order mapper (`cj_purchase_ready`). Written for AB (GTM-58BB9B); DCL (GTM-WVS9RP) uses the same steps with its own IDs and cookie domain.
 
 | Constant | AB | DCL |
 |---|---|---|
@@ -12,7 +12,7 @@ Build steps for the design in [design.md](./Implementation-Design.md): an edge-s
 
 **One sender:** GTM is the only thing in the browser that sends to CJ. The Magento mapper only pushes values to `dataLayer`; it loads no CJ code. CJ's Magento plugin is not used.
 
-Items marked **TBC** depend on the open decisions in [design.md](./Implementation-Design.md) section 9.
+Items marked **TBC** depend on the open decisions in [Implementation Design](./Implementation-Design.md) section 9.
 
 ## 0. Tags: CJ's community template (primary)
 
@@ -26,7 +26,7 @@ Per [CJ Docs: Google Tag Manager implementation](https://docs.cj.com/docs/google
 
 Check when the template is added: which field carries `cjeventOrder` (map `{{CJ Click ID}}` if the template exposes it; otherwise confirm with Geoff that the template reads the `cje` cookie itself), and how the order amount is set (template field, or computed by CJ from items).
 
-Consent settings on both template tags: [design.md](./Implementation-Design.md) section 6 (OneTrust group 4 and `SSPD_BG`, TBC with Legal).
+Consent settings on both template tags: [Implementation Design](./Implementation-Design.md) section 6 (OneTrust group 4 and `SSPD_BG`, TBC with Legal).
 
 ## 1. Cookie: Cloudflare Worker on `www.americasbest.com/*`
 
@@ -91,7 +91,7 @@ Fallback only if a Worker is not possible: a Magento plugin on `/checkout/*` plu
 | `CJ Order Discount` | Data Layer Variable v2 | `cj.discount`, default `0` |
 | `CJ Product Array` | Data Layer Variable v2 | `cj.items` |
 
-The order values come from the Magento CJ order mapper's push ([design.md](./Implementation-Design.md) section 4):
+The order values come from the Magento CJ order mapper's push ([Implementation Design](./Implementation-Design.md) section 4):
 
 ```js
 dataLayer.push({ event: 'cj_purchase_ready', brand: 'americas_best', page_type: 'order_confirmation',
@@ -126,7 +126,7 @@ function () {
 
 ### `CJ Referring Channel`
 
-Only on the first page of a visit (use it with a trigger condition or a session-start check so later pages send blank). Only if Cross Channel Journey is approved ([design.md](./Implementation-Design.md) section 7).
+Only on the first page of a visit (use it with a trigger condition or a session-start check so later pages send blank). Only if Cross Channel Journey is approved ([Implementation Design](./Implementation-Design.md) section 7).
 
 ```js
 function () {
@@ -151,7 +151,7 @@ function () {
 | `CJ - Site Pages` | Page View (DOM Ready) | All pages; exception below |
 | `CJ - Order Confirmation` | Custom Event `cj_purchase_ready` | Page Path matches RegEx `^/checkout/onepage/success` (AB; DCL's confirmation path TBC) |
 
-The mapper pushes `cj_purchase_ready` once per order; the Magento conversion record ([design.md](./Implementation-Design.md) section 5) stops a refresh from pushing it again.
+The mapper pushes `cj_purchase_ready` once per order; the Magento conversion record ([Implementation Design](./Implementation-Design.md) section 5) stops a refresh from pushing it again.
 
 ## 4. Fallback: Custom HTML tags
 
@@ -213,13 +213,13 @@ GTM writes variables into Custom HTML as JavaScript values (strings are quoted f
 ## 6. Publishing checklist
 
 1. Build in a separate GTM workspace named for 111880, and agree it with Joe (GTM owner) because other GTM changes are planned.
-2. GTM Preview on staging with a CJ test link: site tag on EDS and Magento pages, conversion tag once on `cj_purchase_ready`, nothing on the confirmation page from the site tag, and CJ firing once although AB loads `gtm.js` twice. Follow [design.md](./Implementation-Design.md) section 8.
+2. GTM Preview on staging with a CJ test link: site tag on EDS and Magento pages, conversion tag once on `cj_purchase_ready`, nothing on the confirmation page from the site tag, and CJ firing once although AB loads `gtm.js` twice. Follow [Implementation Design](./Implementation-Design.md) section 8.
 3. Record test orders (id, amount, discount, items) for Geoff.
 4. Publish with version name `CJ Universal Tag (111880)` and a description listing the 3 CJ tags, 2 triggers and new variables.
 5. After release: notify Adswerve and Infinite Roar (NV standard), update the tag inventory and OneTrust cookie list (`cje`, CJ domains).
 
 ## 7. Phase 2 (separate stories)
 
-- **Concurrent tracking:** see [concurrent-tracking.md](./Concurrent-Tracking-and-Testing.md) and [design.md](./Implementation-Design.md) section 5.
+- **Concurrent tracking:** see [Concurrent Tracking and Testing](./Concurrent-Tracking-and-Testing.md) and [Implementation Design](./Implementation-Design.md) section 5.
 - **Discount Contacts:** same steps in GTM-WVS9RP with the DCL IDs above. The CJ Magento plugin is not used (design section 1).
 - **EGW:** wait for a CID.

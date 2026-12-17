@@ -3,16 +3,16 @@
 | | |
 |---|---|
 | Scope | America's Best (AB, CID 7997549) and Discount Contacts (DCL, CID 7997551). EGW once it has a CID. |
-| Stories | Spike 115366, build story 111880 ([story.md](./Story-and-Acceptance-Criteria.md)) |
-| Status | Proposed design, 2026-12-17. Merges Koushik Chandra Das's *Final Implementation Design* (17 Dec 2026; content fully merged here, see [team-design-review.md](./Design-Review-Notes.md)) with the live audit ([live-audit-report.md](./Live-Audit-and-Evidence.md)). |
-| Build detail | [implementation-guide.md](./GTM-and-Edge-Implementation-Guide.md) (GTM, edge cookie), [concurrent-tracking.md](./Concurrent-Tracking-and-Testing.md) (server-side send and testing) |
+| Stories | Spike 115366, build story 111880 ([Story and Acceptance Criteria](./Story-and-Acceptance-Criteria.md)) |
+| Status | Proposed design, 2026-12-17. Merges Koushik Chandra Das's *Final Implementation Design* (17 Dec 2026; content fully merged here, see [Design Review Notes](./Design-Review-Notes.md)) with the live audit ([Live Audit and Evidence](./Live-Audit-and-Evidence.md)). |
+| Build detail | [GTM and Edge Implementation Guide](./GTM-and-Edge-Implementation-Guide.md) (GTM, edge cookie), [Concurrent Tracking and Testing](./Concurrent-Tracking-and-Testing.md) (server-side send and testing) |
 | Standard | [NV Data Layer Implementation Standard](https://dev.azure.com/NVIDevOps/Unified%20Commerce/_wiki/wikis/Unified-Commerce.wiki/3182/Data-Layer-Implementation-Standard) |
 
 Each section below follows the same pattern: the options, our evaluation and the recommendation, then what to implement.
 
 ## 0. Summary and current state
 
-**Nothing CJ-related is live today** on americasbest.com, eyeglassworld.com, discountcontacts.com or nationalvision.com (checked 2026-12-15: no `cje` cookie, no CJ requests, no CJ code in GTM-58BB9B v842, GTM-MXQ3M2 v385, GTM-WVS9RP v400, GTM-PLG6L8 v55 or AB's Adobe Launch library). Paused or unpublished GTM items are not visible in the published container and still need a check in the GTM UI (Q1). Evidence: [live-audit-report.md](./Live-Audit-and-Evidence.md) sections 1 to 3 and [evidence/](https://github.com/santakrishnan/nvi/blob/main/ab/cj-tracking/evidence/live-checks-2026-12-15.md).
+**Nothing CJ-related is live today** on americasbest.com, eyeglassworld.com, discountcontacts.com or nationalvision.com (checked 2026-12-15: no `cje` cookie, no CJ requests, no CJ code in GTM-58BB9B v842, GTM-MXQ3M2 v385, GTM-WVS9RP v400, GTM-PLG6L8 v55 or AB's Adobe Launch library). Paused or unpublished GTM items are not visible in the published container and still need a check in the GTM UI (Q1). Evidence: [Live Audit and Evidence](./Live-Audit-and-Evidence.md) sections 1 to 3 and [Live checks 2026-12-15](https://github.com/santakrishnan/nvi/blob/main/ab/cj-tracking/evidence/live-checks-2026-12-15.md).
 
 The design in one picture:
 
@@ -64,7 +64,7 @@ CJ requires the click ID (`cjevent`) to be stored in a **server-set HTTP cookie*
 - Keep accepting `cjdata` on landing URLs (CJ's consent parameter).
 - The cookie must reach Magento checkout (same host, so it does) and be saved on the order (section 5).
 
-Worker code: [implementation-guide.md](./GTM-and-Edge-Implementation-Guide.md) section 1.
+Worker code: [GTM and Edge Implementation Guide](./GTM-and-Edge-Implementation-Guide.md) section 1.
 
 ## 3. CJ GTM tag configuration
 
@@ -223,7 +223,7 @@ The current purchase observer has no CJ-specific order-ID guard. Refreshes, rout
 - **Release gate:** don't enable the server sender until CJ has confirmed the endpoint and de-duplication for the account.
 - Test endpoint caveat for the API: before go-live use the live endpoint (onboarding traffic isn't commissioned); after go-live use `/graphqltest`, or test orders become real commissions.
 
-Details and tests: [concurrent-tracking.md](./Concurrent-Tracking-and-Testing.md).
+Details and tests: [Concurrent Tracking and Testing](./Concurrent-Tracking-and-Testing.md).
 
 ## 6. Consent, privacy and CSP
 
@@ -242,7 +242,7 @@ Details and tests: [concurrent-tracking.md](./Concurrent-Tracking-and-Testing.md
 
 CJ's report of every touchpoint (Affiliate, Search, Social, Email, Display, Direct) before a purchase, for **all** visitors, showing whether affiliates introduce customers or only close sales. It needs `referringChannel` (3.5) on the first page of each visit and the Site Page Tag firing for every visitor. It widens data sharing with CJ to all visitors.
 
-**Recommendation:** build the variable in 111880, switch it on only after Legal approves and Marketing confirms they'll use the report (Q6). Explanation, example and CJ references: [live-audit-report.md](./Live-Audit-and-Evidence.md) section 5.5.
+**Recommendation:** build the variable in 111880, switch it on only after Legal approves and Marketing confirms they'll use the report (Q6). Explanation, example and CJ references: [Live Audit and Evidence](./Live-Audit-and-Evidence.md) section 5.5.
 
 ## 8. Acceptance checks and how to test
 
@@ -270,7 +270,7 @@ CJ's report of every touchpoint (Affiliate, Search, Social, Email, Display, Dire
 6. **Timing:** tag results in CJ after 15 to 20 minutes; API orders can take up to an hour. Check CJ's Commission Detail report.
 7. **Sign-off:** Geoff validates staging; CJ tests production before the program goes live. After release notify Adswerve and Infinite Roar (NV standard) and update the tag inventory and OneTrust cookie list.
 
-Full test matrix: [concurrent-tracking.md](./Concurrent-Tracking-and-Testing.md) section 4.
+Full test matrix: [Concurrent Tracking and Testing](./Concurrent-Tracking-and-Testing.md) section 4.
 
 ## 9. Open decisions and owners
 
@@ -297,5 +297,5 @@ Full test matrix: [concurrent-tracking.md](./Concurrent-Tracking-and-Testing.md)
 - CJ AB and DCL integration PDFs (v4.3, 24 Nov 2026) and the CJ email thread, in this folder
 - Koushik Chandra Das, *CJ Affiliate Tracking - Final Implementation Design*, 17 Dec 2026 (merged into this document)
 - CJ Docs: [Google Tag Manager implementation](https://docs.cj.com/docs/google-tag-manager-implementation), [HTTP cookie](https://docs.cj.com/docs/http-cookie), [Click events](https://docs.cj.com/docs/click-events), [Universal Tag](https://docs.cj.com/docs/universal-tag), [Universal Tag implementation](https://docs.cj.com/docs/universal-tag-implementation), [Universal Tag validation](https://docs.cj.com/docs/universal-tag-validation), [Concurrent tracking](https://docs.cj.com/docs/concurrent-tracking-overview), [S2S implementation](https://docs.cj.com/docs/s2s-implementation), [New Orders API implementation](https://docs.cj.com/docs/neworders-api-implementation), [Consent Signal](https://docs.cj.com/docs/consent-signal-and-loyalty-exemption)
-- NV Data Layer Implementation Standard, [standards/](https://dev.azure.com/NVIDevOps/Unified%20Commerce/_wiki/wikis/Unified-Commerce.wiki/3182/Data-Layer-Implementation-Standard)
-- Live audit and evidence: [live-audit-report.md](./Live-Audit-and-Evidence.md), [evidence/](https://github.com/santakrishnan/nvi/blob/main/ab/cj-tracking/evidence/live-checks-2026-12-15.md)
+- NV Data Layer Implementation Standard, [Data Layer Implementation Standard](https://dev.azure.com/NVIDevOps/Unified%20Commerce/_wiki/wikis/Unified-Commerce.wiki/3182/Data-Layer-Implementation-Standard)
+- Live audit and evidence: [Live Audit and Evidence](./Live-Audit-and-Evidence.md), [Live checks 2026-12-15](https://github.com/santakrishnan/nvi/blob/main/ab/cj-tracking/evidence/live-checks-2026-12-15.md)

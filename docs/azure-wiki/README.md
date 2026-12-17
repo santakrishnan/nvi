@@ -53,6 +53,7 @@ Commit the rebuilt pages so the repo and the wiki match.
 What the build does to each source page:
 - removes the first `# ` title (the wiki shows the file name as the title) and adds `[[_TOC_]]` unless listed in `no_toc`;
 - rewrites links to other pages of the feature and to attachments; any other repo link becomes a GitHub link, so nothing points at a file the wiki doesn't have (code blocks are left alone);
+- uses readable names instead of file names: link text such as `design.md` becomes the page title ("Implementation Design"), attachment and GitHub links drop the extension ("Live checks 2026-12-15"), and bare mentions of the feature's own files become page titles. Write overview pages the same way;
 - converts ` ```mermaid ` blocks to the wiki's `::: mermaid` syntax.
 
 Links to repo files that already have a wiki page (for example the NV Data Layer Implementation Standard, wiki page 3182) go in `link_map` in `wiki.json`; the build points them at the wiki page for every feature, so the file isn't uploaded again.
