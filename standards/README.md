@@ -21,7 +21,7 @@ Use this when reviewing a new event spec or GTM change.
 - [ ] QA covers: fires once, values populated, no JavaScript errors, naming; GTM Preview, GA4 DebugView and `window.dataLayer`.
 - [ ] Rollout follows the change-management steps, including notifying Adswerve and Infinite Roar after deployment.
 
-Proposed additions not yet in the standard (from the [EGW header audit, section 9.4](../egw/header-navigation-analytics/live-audit-report.md#94-suggested-additions-to-the-standard)):
+Proposed additions not yet in the standard (raised during the EGW header audit):
 
 - [ ] No PII, search terms, precise location or health identifiers in pushes or in URLs that tags receive.
 - [ ] Each push resets the keys of the previous event of the same family.
