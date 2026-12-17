@@ -190,7 +190,7 @@ If the infra team cannot run a Worker, the fallback is a Magento plugin/observer
 
 Sources: CJ's AB integration PDF (page 5, "Cross Channel Journey"), CJ Docs [Universal Tag overview](https://docs.cj.com/docs/universal-tag) and [Universal Tag implementation](https://docs.cj.com/docs/universal-tag-implementation) (read 2026-12-15).
 
-**In one line:** CCJ is CJ's report of **every marketing touchpoint a shopper had before buying** (Affiliate, Search, Social, Email, Display, Direct), for all shoppers, not only the ones who came from an affiliate. It also includes journeys that did not end in a purchase.
+CCJ is CJ's report of every marketing touchpoint a shopper had before buying (Affiliate, Search, Social, Email, Display, Direct), for all shoppers, not only the ones who came from an affiliate. It also includes journeys that did not end in a purchase.
 
 **Why it exists.** Normal affiliate tracking only sees the affiliate click and the order. It cannot say whether the affiliate *started* the journey, *helped* in the middle, or only *closed* it (for example, a coupon site clicked seconds before checkout by someone who was already buying). CCJ puts the affiliate touch next to the other channels so Marketing can judge how much the channel really adds.
 
@@ -202,10 +202,10 @@ Sources: CJ's AB integration PDF (page 5, "Cross Channel Journey"), CJ Docs [Uni
 | B | Search | Email | Affiliate (coupon site) | $120 | Coupon site | Affiliate only **closed**; customer was already in checkout |
 | C | Social | Direct | (none) | $95 | Nobody | Non-affiliate order still counted, so CJ can size the channel's share |
 
-**Questions it answers for Marketing**
-- Which publishers bring in **new** customers and which mostly appear at the last click?
-- How often do coupon and loyalty sites take credit for orders other channels started? This feeds commission rules (for example a lower rate for coupon sites, or situational commissioning).
-- What share of all AB orders had any affiliate touch (incrementality)?
+**What it tells Marketing**
+- Which publishers bring in new customers, and which mostly appear at the last click.
+- How often coupon and loyalty sites take credit for orders that other channels started. This feeds commission rules (for example a lower rate for coupon sites, or situational commissioning).
+- What share of all AB orders had any affiliate touch (incrementality).
 
 **What it needs from the build**
 
