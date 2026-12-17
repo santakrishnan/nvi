@@ -3,14 +3,14 @@
 | | |
 |---|---|
 | Site audited | https://www.eyeglassworld.com (production) |
-| Audit date | 2026-12-09 |
+| Audit date | 2026-12-15 |
 | Viewports | Desktop (1024 px) and mobile (375 x 812, touch UA) |
 | Tag manager | GTM `GTM-MXQ3M2`, live container version **382** |
 | Analytics | GA4 `G-C2W8RN4B60` (sent direct to analytics.google.com, no server-side GTM seen) |
 | Other collectors seen | Adobe Commerce storefront events (`adobeDataLayer` to commerce.adobedc.net), Bing UET, Meta, Pinterest, TikTok, Clarity, Floodlight `DC-9119832`, Optimizely, OneTrust |
 | Front end | Adobe Edge Delivery Services (EDS) blocks (`/blocks/header`, `/blocks/navigation`, `/blocks/header-search`, ...) on Adobe Commerce (Magento) with Commerce drop-ins |
-| Story | [story.md](./Story-and-Acceptance-Criteria.md) |
-| Developer contract | [datalayer-spec.md](./Data-Layer-Contract.md) |
+| Story | [story details](./Story-and-Acceptance-Criteria.md) |
+| Developer contract | [datalayer spec](./Data-Layer-Contract.md) |
 
 ## 1. Summary
 
@@ -77,7 +77,7 @@ On page load (home and category page), GTM sends `page_view` with `path`, `clean
 
 ## 4. Review of the proposed event schema
 
-The event schema in the spreadsheet is a good base. It uses one `nav_` prefix for all header events, lowercase snake_case names, a few events with parameters (rather than a separate event for every link) and a rule to keep the search term out of analytics. Our suggestions make it easier to report on: changes to its events (4.1), extra events (4.2) and rules for building them (4.3).
+The event schema in the [Event dictionary (xlsx)](/.attachments/EGW-Redesign-Analytics-Implementation.xlsx) is a good base. It uses one `nav_` prefix for all header events, lowercase snake_case names, a few events with parameters (rather than a separate event for every link) and a rule to keep the search term out of analytics. Our suggestions make it easier to report on: changes to its events (4.1), extra events (4.2) and rules for building them (4.3).
 
 ### 4.1 Changes we recommend to the spreadsheet's events
 
@@ -246,7 +246,7 @@ The header is rendered by EDS blocks in the storefront repository (`blocks/heade
 
 ## 7. America's Best header tracking today
 
-America's Best runs the same EDS and Adobe Commerce header as Eyeglass World. We tested it on 2026-12-09 with the same method to find header tracking we could reuse.
+America's Best runs the same EDS and Adobe Commerce header as Eyeglass World. We tested it on 2026-12-15 with the same method to find header tracking we could reuse.
 
 | Site | GTM / GA4 | Header tracking today |
 |---|---|---|
@@ -262,7 +262,7 @@ What this means:
 
 ## 8. Findings from the site's JavaScript
 
-On 2026-12-09 we read the JavaScript the live site serves: `scripts/scripts.js`, `scripts/delayed.js`, `scripts/commerce.js`, `blocks/header/header.js` and `blocks/header-search/header-search.js`. Each point cites the code we saw.
+We analyzed the JavaScript the live site serves: `scripts/scripts.js`, `scripts/delayed.js`, `scripts/commerce.js`, `blocks/header/header.js` and `blocks/header-search/header-search.js`. Each point cites the code we saw.
 
 | # | What the code does today | Recommendation | Priority |
 |---|---|---|---|
@@ -288,6 +288,4 @@ These points come from checking the plan against the [NV Data Layer Implementati
 
 ### 9.2 Things to confirm
 
-- **Scheduler names.** The live AB and EGW scheduler apps push `schedulerPageChange` with a `stateName` (checked 2026-12-08), not the standard's `scheduler_start` ... `scheduler_complete`. That gap is outside this header story.
-- **Ecommerce event source.** The standard says Adobe Commerce pushes ecommerce events through a GTM module's observers. The EGW storefront pages are rendered by Edge Delivery Services with Commerce drop-ins, and the live page shows Adobe's own `adobeDataLayer`. Confirm which code pushes `view_item` and `add_to_cart` to the GTM `dataLayer` on the EDS storefront. We did not test the ecommerce events in this audit.
-- **Change management.** Add the standard's post-deployment steps to the rollout of these events: notify Adswerve (analytics monitoring) and Infinite Roar (Meta CAPI), then check DebugView, Realtime, Consent Mode and the funnels.
+- **Scheduler names.** The live AB and EGW scheduler apps push `schedulerPageChange` with a `stateName` (checked 2026-12-15), not the standard's `scheduler_start` ... `scheduler_complete`. That gap is outside this header story.
