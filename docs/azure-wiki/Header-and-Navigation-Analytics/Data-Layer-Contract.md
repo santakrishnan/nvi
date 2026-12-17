@@ -6,7 +6,7 @@ This contract already includes the recommended schema changes (S1 to S10). The r
 
 ## 1. Helper
 
-The format follows the [National Vision Data Layer Implementation Standard](/.attachments/NV-Data-Layer-Implementation-Standard.pdf): lowercase snake_case event names, flat parameters at the top level of the push, and `brand` plus `page_type` on every custom event.
+The format follows the [National Vision Data Layer Implementation Standard](https://dev.azure.com/NVIDevOps/Unified%20Commerce/_wiki/wikis/Unified-Commerce.wiki/3182/Data-Layer-Implementation-Standard): lowercase snake_case event names, flat parameters at the top level of the push, and `brand` plus `page_type` on every custom event.
 
 ```js
 // scripts/analytics.js

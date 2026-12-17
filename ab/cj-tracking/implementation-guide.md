@@ -1,28 +1,32 @@
-# America's Best: CJ Universal Tag implementation guide (story 111880)
+# CJ Universal Tag implementation guide (story 111880)
 
-Build guide for the approach recommended in [live-audit-report.md](./live-audit-report.md#5-recommended-approach-for-ab): an edge-set `cje` cookie plus CJ's Universal Tag in GTM-58BB9B. IDs come from CJ's AB integration PDF (v4.3, 24 Nov 2026).
+Build steps for the design in [design.md](./design.md): an edge-set `cje` cookie, CJ's community template in GTM, and order values supplied by the Magento CJ order mapper (`cj_purchase_ready`). Written for AB (GTM-58BB9B); DCL (GTM-WVS9RP) uses the same steps with its own IDs and cookie domain.
 
-| Constant | Value |
+| Constant | AB | DCL |
+|---|---|---|
+| Enterprise / Company ID | `1603199` | `1603200` |
+| Action Tracker ID (Website Purchase) | `524832` | `524833` |
+| Tag ID | `1459550040418` | `1459572858803` |
+| Tag URL | `https://www.mczbf.com/tags/1459550040418/tag.js` | `https://www.mczbf.com/tags/1459572858803/tag.js` |
+| Cookie | `cje`, 13 months, `Domain=.americasbest.com`, `Secure`, not `HttpOnly` | same, `Domain=.discountcontacts.com` |
+
+**One sender:** GTM is the only thing in the browser that sends to CJ. The Magento mapper only pushes values to `dataLayer`; it loads no CJ code. CJ's Magento plugin is not used.
+
+Items marked **TBC** depend on the open decisions in [design.md](./design.md) section 9.
+
+## 0. Tags: CJ's community template (primary)
+
+Per [CJ Docs: Google Tag Manager implementation](https://docs.cj.com/docs/google-tag-manager-implementation).
+
+| Tag | Setting |
 |---|---|
-| Enterprise ID | `1603199` |
-| Action Tracker ID (Website Purchase) | `524832` |
-| Tag ID (tag.js path) | `1459550040418` |
-| Tag URL | `https://www.mczbf.com/tags/1459550040418/tag.js` |
-| Cookie | `cje`, 13 months, `Domain=.americasbest.com`, `Secure`, not `HttpOnly` |
+| **CJ Universal Tag Container** (Custom HTML) | CJ-supplied loader for `https://www.mczbf.com/tags/{{CJ Tag ID}}/tag.js` with `id='cjapitag'`. **No trigger**; it runs through tag sequencing. |
+| **CJ Site Page Tag** (Community Template Gallery > "CJ Affiliate - Universal Tag", Data Type = Page Data) | Company ID `{{CJ Enterprise ID}}`; Page Type `{{CJ Page Type}}`; Order Subtotal `{{CJ Cart Subtotal}}` (cart only); Additional Tag Settings > Cross Journey Tracking = `{{CJ Referring Channel}}` (only if approved). Advanced > Tag Sequencing: fire CJ Universal Tag Container after this tag. Trigger `CJ - Site Pages`, exception `CJ - Order Confirmation`. |
+| **CJ Conversion Tag** (same template, Data Type = Order Data) | Company ID, Action Tracker ID `{{CJ Action Tracker ID}}`, Currency `{{CJ Currency}}`, Order ID `{{CJ Order ID}}`, Coupon `{{CJ Coupon}}` (empty string if none, not omitted), Whole Order Discount `{{CJ Order Discount}}`; Advanced Tracking > "I would like to track item level data": Product Array `{{CJ Product Array}}`, keys `sku`, `unit_price`, `quantity`, `discount`. Tag Sequencing as above. Trigger `CJ - Order Confirmation`. Firing option: once per page. |
 
-Items marked **TBC** depend on the open questions in the report (section 9).
+Check when the template is added: which field carries `cjeventOrder` (map `{{CJ Click ID}}` if the template exposes it; otherwise confirm with Geoff that the template reads the `cje` cookie itself), and how the order amount is set (template field, or computed by CJ from items).
 
-## 0. Two ways to build the tags in GTM
-
-CJ's own GTM guide ([CJ Docs: Google Tag Manager implementation](https://docs.cj.com/docs/google-tag-manager-implementation)) uses a **Community Template Gallery tag, "CJ Affiliate - Universal Tag"**:
-
-| CJ's GTM method | Setting |
-|---|---|
-| Tag #1 "CJ Universal Tag Container" (Custom HTML) | Loads `https://www.mczbf.com/tags/1459550040418/tag.js`. **No trigger**; it runs through tag sequencing. |
-| Tag #2 Site Page Tag (template, Data Type = Page Data) | Company ID `1603199`, Page Type = `{{CJ - Page Type}}`; Additional Tag Settings > Cross Journey Tracking = `{{CJ - Referring Channel}}` (only if CCJ is approved); Tag Sequencing: fire Tag #1 after this tag; trigger all pages, exception = the conversion trigger. |
-| Tag #3 Conversion Tag (template, Data Type = Order Data) | Company ID, Action Tracker ID `524832`, Currency, Order ID, Coupon (empty string if none, not omitted), Whole Order Discount; Advanced > "I would like to track item level data", Product Array = `{{CJ - Items}}` with keys `itemId`, `unitPrice`, `quantity`, `discount`; Tag Sequencing as above; trigger on the confirmation page, **DOM Ready**. |
-
-**Recommended: use CJ's template.** It is the method agreed with CJ on the 24 Nov call, Geoff can troubleshoot it, and GTM's template permissions limit what the code can do. The variables in section 2 are the same for both methods. The Custom HTML tags in section 4 are the fallback if the template is blocked by GTM policy or lacks a field we need (check how the template reads the `cje` cookie for `cjeventOrder` when you add it).
+Consent settings on both template tags: [design.md](./design.md) section 6 (OneTrust group 4 and `SSPD_BG`, TBC with Legal).
 
 ## 1. Cookie: Cloudflare Worker on `www.americasbest.com/*`
 
@@ -69,28 +73,34 @@ Notes:
 
 Fallback only if a Worker is not possible: a Magento plugin on `/checkout/*` plus a GTM Custom HTML tag that writes `cje` with `document.cookie` on EDS pages. It does not meet CJ's server-side requirement (Safari caps it at 7 days). Record that as an accepted limitation.
 
-## 2. GTM variables (GTM-58BB9B)
+## 2. GTM variables
 
 | Name | Type | Setting |
 |---|---|---|
-| `CJ - Enterprise ID` | Constant | `1603199` |
-| `CJ - Action Tracker ID` | Constant | `524832` |
-| `CJ - Tag URL` | Constant | `https://www.mczbf.com/tags/1459550040418/tag.js` |
-| `Cookie - cje` | 1st-Party Cookie | `cje`, URI-decode on |
-| `CJ - Page Type` | Custom JavaScript | below |
-| `CJ - Referring Channel` | Custom JavaScript | below (only if Cross Channel Journey is in scope) |
-| `DLV - purchase.actionField` | Data Layer Variable v2 | `ecommerce.purchase.actionField` |
-| `DLV - purchase.id` | Data Layer Variable v2 | `ecommerce.purchase.actionField.id` |
-| `DLV - purchase.currencyCode` | Data Layer Variable v2 | `ecommerce.purchase.actionField.currencyCode` |
-| `DLV - purchase.coupon` | Data Layer Variable v2 | `ecommerce.purchase.actionField.coupon` |
-| `DLV - purchase.products` | Data Layer Variable v2 | `ecommerce.purchase.products` |
-| `CJ - Order Amount` | Custom JavaScript | below (**TBC** which field) |
-| `CJ - Order Discount` | Custom JavaScript | below (**TBC** level) |
-| `CJ - Items` | Custom JavaScript | below |
+| `CJ Enterprise ID` | Constant | `1603199` |
+| `CJ Action Tracker ID` | Constant | `524832` |
+| `CJ Tag ID` | Constant | `1459550040418` |
+| `CJ Click ID` | 1st-Party Cookie | `cje`, URI-decode on |
+| `CJ Page Type` | Custom JavaScript | below |
+| `CJ Referring Channel` | Custom JavaScript | below (only if Cross Channel Journey is approved) |
+| `CJ Cart Subtotal` | Data Layer Variable v2 | Cart subtotal before discounts, tax and shipping, from the Magento/EDS cart data (**TBC** key; populate on cart pages only) |
+| `CJ Order ID` | Data Layer Variable v2 | `cj.order_id` |
+| `CJ Order Amount` | Data Layer Variable v2 | `cj.amount` |
+| `CJ Currency` | Data Layer Variable v2 | `cj.currency`, default `USD` |
+| `CJ Coupon` | Data Layer Variable v2 | `cj.coupon`, default empty string |
+| `CJ Order Discount` | Data Layer Variable v2 | `cj.discount`, default `0` |
+| `CJ Product Array` | Data Layer Variable v2 | `cj.items` |
 
-GTM-58BB9B already has data layer variables for `actionField.id`, `.coupon` and `.currencyCode`; reuse them and keep the names consistent in the tags below.
+The order values come from the Magento CJ order mapper's push ([design.md](./design.md) section 4):
 
-### `CJ - Page Type`
+```js
+dataLayer.push({ event: 'cj_purchase_ready', brand: 'americas_best', page_type: 'order_confirmation',
+  cj: { order_id, currency, amount, discount, coupon, items: [{ sku, unit_price, quantity, discount }] } });
+```
+
+GTM does no maths on order values. The earlier plan to rebuild amount, discount and items in GTM from the legacy `ecommerce.purchase` push is dropped: that push has no merchandise subtotal or item discount, and `revenue` is the grand total.
+
+### `CJ Page Type`
 
 Path rules first, because AB's `adobeDataLayer` reports the home page as `CMS` and the store locator has no page type (evidence C10).
 
@@ -110,13 +120,13 @@ function () {
   if (t === 'category') return 'category';
   if (t === 'product') return 'productDetail';
   if (t === 'cart') return 'cart';
-  return 'information'; // content and scheduler pages; CJ Docs accept all page types in every vertical (confirm with Geoff, report Q8)
+  return 'information'; // content and scheduler pages; CJ Docs accept all page types in every vertical (confirm with Geoff, design Q8)
 }
 ```
 
-### `CJ - Referring Channel`
+### `CJ Referring Channel`
 
-Only needed on the first page of a visit; CJ ignores it later.
+Only on the first page of a visit (use it with a trigger condition or a session-start check so later pages send blank). Only if Cross Channel Journey is approved ([design.md](./design.md) section 7).
 
 ```js
 function () {
@@ -129,88 +139,35 @@ function () {
   if (/social/.test(medium) || /[?&](fbclid|ttclid|ScCid)=/i.test(q)
       || /(facebook|instagram|tiktok|pinterest|snapchat|twitter|x\.com|linkedin|youtube)\./i.test(r)) return 'Social';
   if (/(google|bing|yahoo|duckduckgo)\./i.test(r)) return 'Search';
-  if (r && r.indexOf(location.hostname) === -1) return 'Affiliate'; // TBC: or a referral bucket CJ accepts
+  if (r && r.indexOf(location.hostname) === -1) return ''; // unknown external referrer: blank, not Direct_Navigation
   return 'Direct_Navigation';
 }
 ```
-
-### `CJ - Order Amount` (TBC)
-
-CJ `amount` = goods total **after discounts, without tax and shipping**.
-
-```js
-function () {
-  var a = {{DLV - purchase.actionField}} || {};
-  var base = a.productsTotal != null ? a.productsTotal
-           : (parseFloat(a.revenue || 0) - parseFloat(a.tax || 0) - parseFloat(a.shipping || 0));
-  var n = parseFloat(String(base).replace(/[^0-9.\-]/g, ''));
-  return isNaN(n) ? undefined : n.toFixed(2);
-}
-```
-
-### `CJ - Order Discount` (TBC)
-
-Send the order-level discount only for discounts Magento does not split across items; otherwise `0` (report R5).
-
-```js
-function () {
-  var a = {{DLV - purchase.actionField}} || {};
-  var items = {{DLV - purchase.products}} || [];
-  var itemLevel = items.some ? items.some(function (i) { return parseFloat(i.discount || 0) > 0; }) : false;
-  if (itemLevel) return '0';
-  var d = Math.abs(parseFloat(String(a.discount || 0).replace(/[^0-9.\-]/g, '')) || 0);
-  return d.toFixed(2);
-}
-```
-
-### `CJ - Items`
-
-```js
-function () {
-  var p = {{DLV - purchase.products}} || [];
-  var out = [];
-  for (var i = 0; i < p.length && out.length < 100; i++) {
-    var it = p[i] || {};
-    var sku = String(it.sku || it.id || '').replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 100);
-    if (!sku) continue;
-    out.push({
-      itemId: sku,
-      unitPrice: (parseFloat(String(it.price).replace(/[^0-9.\-]/g, '')) || 0).toFixed(2),
-      quantity: String(parseInt(it.quantity || it.qty || 1, 10)),
-      discount: (Math.abs(parseFloat(it.discount || 0)) || 0).toFixed(2)
-    });
-  }
-  return out;
-}
-```
-
-Check on staging which field holds the SKU (`sku` or `id`) and whether `price` is before or after the item discount. If `price` is already discounted, set item `discount` to `0`.
 
 ## 3. Triggers
 
 | Name | Type | Fires on |
 |---|---|---|
-| `CJ - All Pages except Order Success` | Page View (Window Loaded or DOM Ready) | Page Path does not match RegEx `^/checkout/onepage/success` |
-| `CJ - Purchase on Order Success` | Custom Event `purchase` | Page Path matches RegEx `^/checkout/onepage/success` |
+| `CJ - Site Pages` | Page View (DOM Ready) | All pages; exception below |
+| `CJ - Order Confirmation` | Custom Event `cj_purchase_ready` | Page Path matches RegEx `^/checkout/onepage/success` (AB; DCL's confirmation path TBC) |
 
-Every NV trigger should use a data layer event (standard). The page-view trigger is a GTM built-in event; once pages push a standard `page_view`/`page_context` event with `page_type`, switch to it.
+The mapper pushes `cj_purchase_ready` once per order; the Magento conversion record ([design.md](./design.md) section 5) stops a refresh from pushing it again.
 
-## 4. Tags
+## 4. Fallback: Custom HTML tags
 
-Both tags: **Consent settings > Require additional consent**: `ad_storage` (TBC with Legal, report R9; if OneTrust group IDs are used instead, block on group 4 off and `SSPD_BG` off). Tag firing: **Once per page**.
-
-### `CJ - Site Page Tag` (Custom HTML)
+Use only if the community template is blocked by container policy or lacks a needed field. Variables are the same.
 
 ```html
+<!-- CJ - Site Page Tag (Custom HTML), trigger CJ - Site Pages -->
 <script>
   window.cj = window.cj || {};
   window.cj.sitePage = {
-    enterpriseId: {{CJ - Enterprise ID}},
-    pageType: {{CJ - Page Type}},
-    referringChannel: {{CJ - Referring Channel}}
+    enterpriseId: {{CJ Enterprise ID}},
+    pageType: {{CJ Page Type}},
+    referringChannel: {{CJ Referring Channel}}
   };
   (function (a, b, c, d) {
-    a = {{CJ - Tag URL}};
+    a = 'https://www.mczbf.com/tags/' + {{CJ Tag ID}} + '/tag.js';
     b = document; c = 'script'; d = b.createElement(c); d.src = a;
     d.type = 'text/java' + c; d.async = true; d.id = 'cjapitag';
     a = b.getElementsByTagName(c)[0]; a.parentNode.insertBefore(d, a);
@@ -218,57 +175,51 @@ Both tags: **Consent settings > Require additional consent**: `ad_storage` (TBC 
 </script>
 ```
 
-No `userId` or `emailHash` (report R8). Drop `referringChannel` if Cross Channel Journey is out of scope.
-
-### `CJ - Conversion Tag` (Custom HTML)
-
 ```html
+<!-- CJ - Conversion Tag (Custom HTML), trigger CJ - Order Confirmation -->
 <script>
   (function () {
-    var orderId = String({{DLV - purchase.id}} || '').replace(/[^A-Za-z0-9_-]/g, '');
-    if (!orderId) return;
-    var key = 'cj_sent_' + orderId;
-    try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, '1'); } catch (e) {}
-
+    var items = ({{CJ Product Array}} || []).slice(0, 100).map(function (i) {
+      return { itemId: i.sku, unitPrice: String(i.unit_price), quantity: String(i.quantity), discount: String(i.discount || 0) };
+    });
     window.cj = window.cj || {};
     window.cj.order = {
-      enterpriseId: {{CJ - Enterprise ID}},
+      enterpriseId: {{CJ Enterprise ID}},
       pageType: 'conversionConfirmation',
-      orderId: orderId,
-      actionTrackerId: {{CJ - Action Tracker ID}},
-      currency: {{DLV - purchase.currencyCode}} || 'USD',
-      amount: {{CJ - Order Amount}},
-      discount: {{CJ - Order Discount}},
-      coupon: {{DLV - purchase.coupon}} || '',
-      cjeventOrder: {{Cookie - cje}} || '',
-      items: {{CJ - Items}}
+      orderId: {{CJ Order ID}},
+      actionTrackerId: {{CJ Action Tracker ID}},
+      currency: {{CJ Currency}} || 'USD',
+      amount: {{CJ Order Amount}},
+      discount: {{CJ Order Discount}} || 0,
+      coupon: {{CJ Coupon}} || '',
+      cjeventOrder: {{CJ Click ID}} || '',
+      items: items
     };
     var b = document, c = 'script', d = b.createElement(c);
-    d.src = {{CJ - Tag URL}}; d.type = 'text/java' + c; d.async = true; d.id = 'cjapitag';
+    d.src = 'https://www.mczbf.com/tags/' + {{CJ Tag ID}} + '/tag.js';
+    d.type = 'text/java' + c; d.async = true; d.id = 'cjapitag';
     var a = b.getElementsByTagName(c)[0]; a.parentNode.insertBefore(d, a);
   })();
 </script>
 ```
 
-GTM writes variables into Custom HTML as JavaScript values (strings are quoted for you), so no quotes go around `{{...}}` here.
-
-The conversion tag fires for every order (AC6); CJ attributes only orders whose `cjeventOrder` matches a click.
+GTM writes variables into Custom HTML as JavaScript values (strings are quoted for you), so no quotes go around `{{...}}`.
 
 ## 5. GA4 and other tags
 
-- GA4 web stream G-T37KZ2G2LQ: Admin > Data streams > Redact data > add query parameters `cjevent`, `cjdata` (report 5.4).
+- GA4 web stream G-T37KZ2G2LQ: Admin > Data streams > Redact data > add query parameters `cjevent`, `cjdata` (design section 6).
 - Leave the existing purchase tags unchanged (AC8).
 
 ## 6. Publishing checklist
 
 1. Build in a separate GTM workspace named for 111880, and agree it with Joe (GTM owner) because other GTM changes are planned.
-2. GTM Preview on staging with a CJ test link: site tag on EDS and Magento pages, conversion tag once on success, nothing on the success page from the site tag.
+2. GTM Preview on staging with a CJ test link: site tag on EDS and Magento pages, conversion tag once on `cj_purchase_ready`, nothing on the confirmation page from the site tag, and CJ firing once although AB loads `gtm.js` twice. Follow [design.md](./design.md) section 8.
 3. Record test orders (id, amount, discount, items) for Geoff.
-4. Publish with version name `CJ Universal Tag (111880)` and a description listing the 2 tags, 2 triggers and new variables.
+4. Publish with version name `CJ Universal Tag (111880)` and a description listing the 3 CJ tags, 2 triggers and new variables.
 5. After release: notify Adswerve and Infinite Roar (NV standard), update the tag inventory and OneTrust cookie list (`cje`, CJ domains).
 
 ## 7. Phase 2 (separate stories)
 
-- **Concurrent tracking:** a Magento observer on order placement copies the `cje` cookie onto the quote/order (custom attribute, for example `cj_event`). The order then carries its own attribution, which lets the backend send CJ's S2S postback or API call, drives cancellations and restatements by `orderId`, and can feed the NV data centralizer.
-- **Discount Contacts:** the same GTM pattern works in GTM-WVS9RP with Enterprise `1603200`, Action `524833`, Tag `1459572858803`. CJ's Magento plugin is the other option; the email notes it supports fewer additional parameters.
+- **Concurrent tracking:** see [concurrent-tracking.md](./concurrent-tracking.md) and [design.md](./design.md) section 5.
+- **Discount Contacts:** same steps in GTM-WVS9RP with the DCL IDs above. The CJ Magento plugin is not used (design section 1).
 - **EGW:** wait for a CID.
