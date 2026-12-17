@@ -9,7 +9,7 @@ The two documents agree on the architecture: GTM with CJ's community template, a
 - **Teammate's document = design decision record.** Short, decision-first, good for the build team and for sign-off.
 - **Ours = audit and evidence.** Live-site proof, gaps, business and privacy questions, a build guide and a test guide.
 
-Neither is complete alone. Recommended: use the teammate's structure as the design document, merge our missing content into it, and keep our report as the evidence appendix.
+Neither is complete alone. We recommend using the teammate's structure as the design document, merging our missing content into it, and keeping our report as the evidence appendix.
 
 ## 2. The section structure ("header classification")
 

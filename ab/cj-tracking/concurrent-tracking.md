@@ -6,9 +6,9 @@ Story status: out of scope for 111880 and proposed as a child story. This page i
 
 ## 1. What it is
 
-The Universal Tag reports an order **from the customer's browser**. It is lost when the browser blocks it: ad blockers, privacy browsers, a JavaScript error, a customer who closes the tab before the success page finishes loading, or a consent setting that stops the tag.
+The Universal Tag reports an order from the customer's browser. It is lost when the browser blocks it: ad blockers, privacy browsers, a JavaScript error, a customer who closes the tab before the success page finishes loading, or a consent setting that stops the tag.
 
-Concurrent tracking sends **the same order a second time, from National Vision's servers**, at the moment Magento creates the order. CJ receives both and **de-duplicates them**. An order is unique on *order ID + action tracker ID + enterprise ID*, so it is never commissioned twice. If the browser tag was blocked, the server copy still gets the order credited.
+Concurrent tracking sends **the same order a second time, from National Vision's servers**, at the moment Magento creates the order. CJ receives both and de-duplicates them. An order is unique on *order ID + action tracker ID + enterprise ID*, so it is never commissioned twice. If the browser tag was blocked, the server copy still gets the order credited.
 
 ```
 Affiliate click ─► www.americasbest.com/?cjevent=XYZ ─► edge sets cookie cje=XYZ
@@ -23,7 +23,7 @@ Affiliate click ─► www.americasbest.com/?cjevent=XYZ ─► edge sets cookie
                                                         one commission for order 100045
 ```
 
-What it does **not** fix: the click ID still has to reach the site and be saved. If `cjevent` never gets stored (cookie missing), the server copy has nothing to attribute to. That is why the server-set `cje` cookie and **saving `cj_event` on the Magento order** are the foundation for this work.
+What it does **not** fix: the click ID still has to reach the site and be saved. If `cjevent` never gets stored (cookie missing), the server copy has nothing to attribute to. So the server-set `cje` cookie and saving `cj_event` on the Magento order have to be built first.
 
 ## 2. The three CJ methods (plus a partner route)
 
@@ -79,10 +79,10 @@ mutation {
 
 ### 4.1 Before you start
 
-1. **Test link.** Ask Geoff for a link to the staging URL, or create one yourself: CJ Account Manager > Account > **Tag Testing** > Create Test Link > enter the https staging URL > Save > **Place Test Order**. Each click opens the site with a **new `cjevent`**.
+1. **Test link.** Ask Geoff for a link to the staging URL, or create one yourself: CJ Account Manager > Account > **Tag Testing** > Create Test Link > enter the https staging URL > Save > **Place Test Order**. Each click opens the site with a new `cjevent`.
 2. **Endpoint.** While AB is still onboarding (not live on CJ), CJ says to send test orders to the **live** endpoint `tracking.api.cj.com/graphql`; they are routed for review and pay nothing. **After go-live, use `tracking.api.cj.com/graphqltest`** for QA. Test orders sent to the live endpoint after go-live become real commissions and must be cancelled with `cancelOrders`.
 3. **Tools.** Browser DevTools (Application > Cookies, Network), GTM Preview, access to the Magento admin order view and the CJ send log, and a way to block a domain (DevTools > Network > Block request domain, or an ad blocker).
-4. **Results take time.** Allow 15 to 20 minutes for the tag and up to an hour for the API before checking CJ's **Commission Detail** report (or the Commission Detail API). Geoff validates S2S and API submissions on CJ's side.
+4. **Results take time.** Allow 15 to 20 minutes for the tag and up to an hour for the API before checking CJ's Commission Detail report (or the Commission Detail API). Geoff validates S2S and API submissions on CJ's side.
 
 ### 4.2 Test cases
 

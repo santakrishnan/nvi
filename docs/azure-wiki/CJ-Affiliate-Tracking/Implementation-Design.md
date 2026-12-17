@@ -8,7 +8,7 @@
 | Build detail | [GTM and Edge Implementation Guide](./GTM-and-Edge-Implementation-Guide.md) (GTM, edge cookie), [Concurrent Tracking and Testing](./Concurrent-Tracking-and-Testing.md) (server-side send and testing) |
 | Standard | [NV Data Layer Implementation Standard](https://dev.azure.com/NVIDevOps/Unified%20Commerce/_wiki/wikis/Unified-Commerce.wiki/3182/Data-Layer-Implementation-Standard) |
 
-Each section below follows the same pattern: the options, our evaluation and the recommendation, then what to implement.
+Each section gives the options, our evaluation and the recommendation, then what to implement.
 
 ## 0. Summary and current state
 
@@ -240,7 +240,7 @@ Details and tests: [Concurrent Tracking and Testing](./Concurrent-Tracking-and-T
 
 ## 7. Cross Channel Journey (optional)
 
-CJ's report of every touchpoint (Affiliate, Search, Social, Email, Display, Direct) before a purchase, for **all** visitors, showing whether affiliates introduce customers or only close sales. It needs `referringChannel` (3.5) on the first page of each visit and the Site Page Tag firing for every visitor. It widens data sharing with CJ to all visitors.
+Cross Channel Journey is CJ's report of every touchpoint (Affiliate, Search, Social, Email, Display, Direct) before a purchase, for **all** visitors. It shows whether affiliates introduce customers or only close sales. It needs `referringChannel` (3.5) on the first page of each visit and the Site Page Tag firing for every visitor. It widens data sharing with CJ to all visitors.
 
 **Recommendation:** build the variable in 111880, switch it on only after Legal approves and Marketing confirms they'll use the report (Q6). Explanation, example and CJ references: [Live Audit and Evidence](./Live-Audit-and-Evidence.md) section 5.5.
 
