@@ -36,7 +36,7 @@ Route: `www.americasbest.com/*` (covers EDS and Magento). The Worker passes the 
 // cj-cookie worker
 const MAX_AGE = 60 * 60 * 24 * 395;            // 13 months, as in CJ's guide
 const VALID = /^[A-Za-z0-9_-]{1,64}$/;         // blocks header injection
-const RESPECT_OPT_OUT = true;                  // TBC with Legal (report R9)
+const RESPECT_OPT_OUT = true;                  // TBC with Legal (design Appendix B, R9)
 
 export default {
   async fetch(request) {

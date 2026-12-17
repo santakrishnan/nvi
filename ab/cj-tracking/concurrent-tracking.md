@@ -40,14 +40,14 @@ What it does **not** fix: the click ID still has to reach the site and be saved.
 
 | # | Piece | Owner (from story) | Notes |
 |---|---|---|---|
-| B1 | `cje` cookie set by the server (edge Worker or Magento endpoint) | Frontend + infra | See [live-audit-report.md](./live-audit-report.md) section 5.1. Same cookie the tag uses. |
+| B1 | `cje` cookie set by the server (edge Worker or Magento endpoint) | Frontend + infra | See [design.md](./design.md) section 2. Same cookie the tag uses. |
 | B2 | CJ conversion record | Backend (Kamalesh) | On order placement (for example `sales_order_place_after`), create a record keyed by **website + order increment ID** holding the `cje` value read from the request cookie, the capture time, the payload hash and delivery state. Magento pages run on the same host, so the cookie is sent with checkout requests. The same record stops the browser `cj_purchase_ready` push from repeating on refresh. |
 | B3 | Send job | Backend | Queue consumer builds the payload with the **same CJ order mapper** that feeds `cj_purchase_ready` (design section 4), from the order record, and calls CJ. Only orders with a stored `cje` value are sent (CJ fails orders with no `cjEvent`). Virtual orders (no shipping address) must not fail. |
 | B4 | Same values as the tag | Backend | Because the browser and server payloads come from one mapper, `orderId`, `amount`, `discount`, SKUs and prices match by construction, including the agreed frame + lens item representation (design Q13). Use the order increment ID in both. |
 | B5 | `eventTime` | Backend | Order creation time in UTC, ISO 8601 (for example `2026-12-15T23:10:05Z`). Must not be in the future. |
 | B6 | Logging and retry | Backend | Store CJ's response on the conversion record (API `submissionId`, or the S2S "received" reply). Retry non-200 responses with back-off; never resend an order marked delivered. **Release gate:** keep the sender switched off until CJ confirms the endpoint and de-duplication for the account. |
 | B7 | Secret handling | Backend / DevOps | The API's Personal Access Token lives in Magento's encrypted config or a secrets store, never in front-end code or the repo. |
-| B8 | Consent | Legal decision | Server-side sending skips the browser's consent tools. If Legal rules that a CJ opt-out applies (report R9), save the customer's OneTrust state (groups 4 and `SSPD_BG`) on the order at checkout and skip the send when opted out. |
+| B8 | Consent | Legal decision | Server-side sending skips the browser's consent tools. If Legal rules that a CJ opt-out applies (design Appendix B, R9), save the customer's OneTrust state (groups 4 and `SSPD_BG`) on the order at checkout and skip the send when opted out. |
 | B9 | Same data hygiene as the tag | Backend | No email, name, `userId`, insurance or exam data in the payload. |
 
 Example API payload for AB (values illustrative):

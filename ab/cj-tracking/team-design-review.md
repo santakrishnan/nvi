@@ -1,6 +1,6 @@
 # Review: "CJ Affiliate Tracking - Final Implementation Design" (Koushik, 17 Dec 2026) vs. our CJ analysis
 
-Compared against `ab/cj-tracking/` on main of the nvi repo (live-audit-report.md, implementation-guide.md, concurrent-tracking.md), the NV Data Layer Implementation Standard (`standards/`) and CJ Docs (read 15 Dec 2026).
+Compared against `ab/cj-tracking/` on main of the nvi repo (the live audit report, since merged into design.md, implementation-guide.md, concurrent-tracking.md), the NV Data Layer Implementation Standard (`standards/`) and CJ Docs (read 15 Dec 2026).
 
 ## 1. Verdict
 

@@ -32,10 +32,12 @@ python3 docs/azure-wiki/publish_to_azure_wiki.py egw-header    # EGW header only
 python3 docs/azure-wiki/publish_to_azure_wiki.py egw-header cj # both
 python3 docs/azure-wiki/publish_to_azure_wiki.py cj --pages Implementation-Design   # one page
 python3 docs/azure-wiki/publish_to_azure_wiki.py --all         # every feature
+python3 docs/azure-wiki/publish_to_azure_wiki.py cj --prune --dry-run   # list wiki pages no longer in wiki.json
 ```
 
 - Pages whose content already matches the wiki are skipped ("Unchanged, skipped"), so even a full feature publish only rewrites what changed. `--force` rewrites them anyway.
 - Page order is only reset when at least one page was written.
+- `--prune` deletes wiki pages under the feature that `wiki.json` no longer lists. Run it with `--dry-run` first; wiki page history keeps the deleted content.
 - Attachments already in the wiki are kept; `--update-attachments` uploads changed copies under a dated name.
 - Aliases are set per feature in `wiki.json` (`"aliases": ["cj"]`).
 

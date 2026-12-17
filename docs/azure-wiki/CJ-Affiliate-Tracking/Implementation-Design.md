@@ -4,7 +4,7 @@
 |---|---|
 | Scope | America's Best (AB, CID 7997549) and Discount Contacts (DCL, CID 7997551). EGW once it has a CID. |
 | Stories | Spike 115366, build story 111880 ([Story and Acceptance Criteria](./Story-and-Acceptance-Criteria.md)) |
-| Status | Proposed design, 2026-12-17. Merges Koushik Chandra Das's *Final Implementation Design* (17 Dec 2026; content fully merged here, see [Design Review Notes](./Design-Review-Notes.md)) with the live audit ([Live Audit and Evidence](./Live-Audit-and-Evidence.md)). |
+| Status | Proposed design, 2026-12-17. Merges Koushik Chandra Das's *Final Implementation Design* (17 Dec 2026), our live-site audit of 2026-12-15 (Appendix A) and our review of the story and CJ documents (Appendix B). |
 | Build detail | [GTM and Edge Implementation Guide](./GTM-and-Edge-Implementation-Guide.md) (GTM, edge cookie), [Concurrent Tracking and Testing](./Concurrent-Tracking-and-Testing.md) (server-side send and testing) |
 | Standard | [NV Data Layer Implementation Standard](https://dev.azure.com/NVIDevOps/Unified%20Commerce/_wiki/wikis/Unified-Commerce.wiki/3182/Data-Layer-Implementation-Standard) |
 
@@ -12,7 +12,7 @@ Each section gives the options, our evaluation and the recommendation, then what
 
 ## 0. Summary and current state
 
-**Nothing CJ-related is live today** on americasbest.com, eyeglassworld.com, discountcontacts.com or nationalvision.com (checked 2026-12-15: no `cje` cookie, no CJ requests, no CJ code in GTM-58BB9B v842, GTM-MXQ3M2 v385, GTM-WVS9RP v400, GTM-PLG6L8 v55 or AB's Adobe Launch library). Paused or unpublished GTM items are not visible in the published container and still need a check in the GTM UI (Q1). Evidence: [Live Audit and Evidence](./Live-Audit-and-Evidence.md) sections 1 to 3 and [Live checks 2026-12-15](https://github.com/santakrishnan/nvi/blob/main/ab/cj-tracking/evidence/live-checks-2026-12-15.md).
+**Nothing CJ-related is live today** on americasbest.com, eyeglassworld.com, discountcontacts.com or nationalvision.com (checked 2026-12-15: no `cje` cookie, no CJ requests, no CJ code in GTM-58BB9B v842, GTM-MXQ3M2 v385, GTM-WVS9RP v400, GTM-PLG6L8 v55 or AB's Adobe Launch library). Paused or unpublished GTM items are not visible in the published container and still need a check in the GTM UI (Q1). Test results: Appendix A. Raw results: [Live checks 2026-12-15](https://github.com/santakrishnan/nvi/blob/main/ab/cj-tracking/evidence/live-checks-2026-12-15.md).
 
 The design in one picture:
 
@@ -41,6 +41,53 @@ AB spans Edge Delivery Services (EDS) and Magento; DCL is Magento. Centralized t
 | **Google Tag Manager with CJ's community template** | One configuration pattern per brand, platform supplies the data, CJ can help troubleshoot | **Recommended** |
 
 **Implementation:** deploy CJ's Universal Tag through each brand's active GTM container (AB GTM-58BB9B, DCL GTM-WVS9RP) using the **"CJ Affiliate - Universal Tag"** community template plus a brand-specific loader tag. Magento and EDS supply CJ data fields; the existing GA4 purchase push is left unchanged. Load CJ from one container only per page. Note for AB: AEM's `loadGTM()` loads `gtm.js` twice (found in the consent work); confirm in testing that CJ tags fire once.
+
+### 1.1 End-to-end sequence (AB)
+
+Order 100045 and `XYZ` are example values.
+
+::: mermaid
+sequenceDiagram
+    autonumber
+    actor C as Customer
+    participant P as Affiliate publisher
+    participant CJ as CJ (click + tracking)
+    participant CF as Cloudflare edge (Worker)
+    participant EDS as AEM EDS pages
+    participant M as Magento (cart, checkout, success)
+    participant GTM as GTM-58BB9B
+    participant Q as Magento queue (phase 2)
+
+    C->>P: Clicks affiliate link
+    P->>CJ: Click recorded
+    CJ-->>C: Redirect to americasbest.com/?cjevent=XYZ&cjdata=...
+    C->>CF: GET landing page with cjevent
+    CF->>EDS: Pass request through (cache key ignores cjevent)
+    EDS-->>CF: Cached HTML
+    CF-->>C: HTML + Set-Cookie cje=XYZ (13 months, .americasbest.com, Secure)
+
+    Note over C,GTM: Every page except order success
+    C->>GTM: Page loads GTM
+    GTM->>CJ: Site Page Tag (enterpriseId 1603199, pageType, referringChannel)
+
+    C->>M: Cart and checkout (cje cookie sent with each request)
+    M->>M: Place order 100045
+    M->>M: Phase 2: save cj_event=XYZ on the order
+    M-->>C: /checkout/onepage/success + CJ order mapper pushes cj_purchase_ready (values only)
+
+    Note over C,GTM: Order success page only, once per order
+    C->>GTM: cj_purchase_ready event
+    GTM->>CJ: Conversion Tag (action 524832, orderId, amount, items, cjeventOrder=XYZ)
+
+    opt Phase 2: concurrent tracking
+        M->>Q: Queue job for order 100045
+        Q->>CJ: S2S postback or New Orders API (Q15) (same orderId, cjEvent=XYZ)
+        CJ-->>Q: Response stored on the CJ conversion record
+    end
+
+    CJ->>CJ: De-duplicate on orderId + action + enterprise, attribute to publisher
+    Note over CJ: One commission for order 100045
+:::
 
 ## 2. Affiliate click and first-party cookie
 
@@ -240,9 +287,59 @@ Details and tests: [Concurrent Tracking and Testing](./Concurrent-Tracking-and-T
 
 ## 7. Cross Channel Journey (optional)
 
-Cross Channel Journey is CJ's report of every touchpoint (Affiliate, Search, Social, Email, Display, Direct) before a purchase, for **all** visitors. It shows whether affiliates introduce customers or only close sales. It needs `referringChannel` (3.5) on the first page of each visit and the Site Page Tag firing for every visitor. It widens data sharing with CJ to all visitors.
+Cross Channel Journey (CCJ) is CJ's report of every touchpoint (Affiliate, Search, Social, Email, Display, Direct) before a purchase, for **all** visitors, including journeys that did not end in a purchase. It shows whether affiliates introduce customers or only close sales. It needs `referringChannel` (3.5) on the first page of each visit and the Site Page Tag firing for every visitor. It widens data sharing with CJ to all visitors.
 
-**Recommendation:** build the variable in 111880, switch it on only after Legal approves and Marketing confirms they'll use the report (Q6). Explanation, example and CJ references: [Live Audit and Evidence](./Live-Audit-and-Evidence.md) section 5.5.
+**Recommendation:** build the variable in 111880, and switch it on only after Legal approves all-visitor sharing and Marketing confirms they'll use the report (Q6). Until then, keep `referringChannel` off the Site Page Tag.
+
+Sources: CJ's AB integration PDF (page 5, "Cross Channel Journey"), CJ Docs [Universal Tag overview](https://docs.cj.com/docs/universal-tag) and [Universal Tag implementation](https://docs.cj.com/docs/universal-tag-implementation) (read 2026-12-15).
+
+**Why it exists.** Normal affiliate tracking only sees the affiliate click and the order. It cannot say whether the affiliate *started* the journey, *helped* in the middle, or only *closed* it (for example, a coupon site clicked seconds before checkout by someone who was already buying). CCJ puts the affiliate touch next to the other channels so Marketing can judge how much the channel really adds.
+
+**Example of what CCJ shows**
+
+| Shopper | Visit 1 | Visit 2 | Visit 3 | Order | Who is paid commission | What CCJ adds |
+|---|---|---|---|---|---|---|
+| A | Affiliate (review blog) | Search (brand) | Direct | $180 | Review blog (if within the referral period) | Affiliate **introduced** the customer |
+| B | Search | Email | Affiliate (coupon site) | $120 | Coupon site | Affiliate only **closed**; customer was already in checkout |
+| C | Social | Direct | (none) | $95 | Nobody | Non-affiliate order still counted, so CJ can size the channel's share |
+
+**What it tells Marketing**
+- Which publishers bring in new customers, and which mostly appear at the last click.
+- How often coupon and loyalty sites take credit for orders that other channels started. This feeds commission rules (for example a lower rate for coupon sites, or situational commissioning).
+- What share of all AB orders had any affiliate touch (incrementality).
+
+**What it needs from the build**
+
+| Requirement | Without CCJ | With CCJ | AB effort |
+|---|---|---|---|
+| Site page tag | Needed on all pages | Must fire for **all** visitors, every page | None extra (already planned for all pages) |
+| `referringChannel` on the first page of each visit | Not needed | **Required**, exact values `Affiliate`, `Display`, `Social`, `Search`, `Email`, `Direct_Navigation` | One GTM variable (`CJ Referring Channel` in the implementation guide) |
+| Conversion tag on **all** orders | CJ already requires it | Same | None extra |
+| Accurate `pageType` | Recommended | Drives the funnel steps in CCJ | Mapping already in the guide |
+
+CJ's docs say the conversion tag must fire for affiliate **and** non-affiliate orders; without that, CJ cannot offer cross-device attribution, CCJ or incrementality reporting. So this part is needed anyway.
+
+**Things to decide before turning it on**
+1. **Privacy (Legal).** With CCJ, CJ receives page visits and orders for *every* AB visitor, not only affiliate traffic. That is wider data sharing with a vendor and counts as "sharing" under CCPA. It should follow the CJ consent decision (Q7, R9). CJ offers a **Consent Signal** (`window.cj.advertiserConsentStatus` set from OneTrust before the tag loads) so the tag can respect each visitor's choice; it has to be switched on by CJ.
+2. **Channel definitions.** The `referringChannel` rules should match how GA4 groups channels for AB (UTM `utm_medium`, click IDs, referrer), so CJ's report and GA4 don't disagree. GA4 and the NV data centralizer stay the source of truth for cross-channel reporting; CCJ is CJ's view of the affiliate channel.
+3. **Who will use it.** CCJ is worth turning on only if Marketing (Susie) will use it to set or review commission terms. If not, launch without `referringChannel` and add it later; it is a GTM-only change.
+
+
+**References (CJ)**
+
+| Source | What it says about Cross Channel Journey |
+|---|---|
+| CJ AB integration PDF, page 5, "Cross Channel Journey" (in this folder) | Defines CCJ as the full picture of a shopper's journey, all touchpoints before a purchase, including shoppers who did not buy. Requirements: Universal Tag for CJ **and non-CJ** purchases, and the Referring Channel parameter on arrival. |
+| CJ AB integration PDF, page 7, "Site Page Tag Parameters" | `referringChannel` only on the landing page; must be passed to use CCJ insights; values `Affiliate`, `Display`, `Social`, `Search`, `Email`, `Direct_Navigation`. |
+| [CJ Docs: Universal Tag overview](https://docs.cj.com/docs/universal-tag) | Lists Cross-Channel Journey as a Universal Tag benefit: measures every touchpoint before a conversion (Affiliate, Search, Social, Email, Display, Direct) to show the affiliate channel's part in the marketing mix. |
+| [CJ Docs: Universal Tag implementation](https://docs.cj.com/docs/universal-tag-implementation), "Site Page Tag Parameters" and "Conversion Page Tag" | `pageType` drives page segmentation and cross-channel journey tracking; `referringChannel` must use the exact values; the conversion tag must fire on **all** transactions, affiliate and non-affiliate, or CJ's cross-device attribution, cross-channel journey and incrementality reporting are forfeited. |
+| [CJ Docs: Google Tag Manager implementation](https://docs.cj.com/docs/google-tag-manager-implementation), Tag #2 steps 8 and 9 | In CJ's GTM template, CCJ is switched on under Additional Tag Settings > **Cross Journey Tracking**, returning `referringChannel`; "Required for CJ Cross Channel Journey insights". The site page tag feeds CJ's Customer Journey Tool. |
+| [CJ Docs: Consent Signal and Loyalty Exemption](https://docs.cj.com/docs/consent-signal-and-loyalty-exemption) | `window.cj.advertiserConsentStatus` and `cjApi.setAdvertiserConsentStatus()` pass the visitor's consent to the tag; enabled by CJ on request. |
+
+**Talking points for the presentation**
+- CCJ shows whether affiliates *find* customers or just *collect* credit at the end.
+- It costs one GTM variable on our side; the larger question is sending all-visitor data to CJ, which is a Legal call.
+- It helps set fair commission rules, especially for coupon sites.
 
 ## 8. Acceptance checks and how to test
 
@@ -298,4 +395,44 @@ Full test matrix: [Concurrent Tracking and Testing](./Concurrent-Tracking-and-Te
 - Koushik Chandra Das, *CJ Affiliate Tracking - Final Implementation Design*, 17 Dec 2026 (merged into this document)
 - CJ Docs: [Google Tag Manager implementation](https://docs.cj.com/docs/google-tag-manager-implementation), [HTTP cookie](https://docs.cj.com/docs/http-cookie), [Click events](https://docs.cj.com/docs/click-events), [Universal Tag](https://docs.cj.com/docs/universal-tag), [Universal Tag implementation](https://docs.cj.com/docs/universal-tag-implementation), [Universal Tag validation](https://docs.cj.com/docs/universal-tag-validation), [Concurrent tracking](https://docs.cj.com/docs/concurrent-tracking-overview), [S2S implementation](https://docs.cj.com/docs/s2s-implementation), [New Orders API implementation](https://docs.cj.com/docs/neworders-api-implementation), [Consent Signal](https://docs.cj.com/docs/consent-signal-and-loyalty-exemption)
 - NV Data Layer Implementation Standard, [Data Layer Implementation Standard](https://dev.azure.com/NVIDevOps/Unified%20Commerce/_wiki/wikis/Unified-Commerce.wiki/3182/Data-Layer-Implementation-Standard)
-- Live audit and evidence: [Live Audit and Evidence](./Live-Audit-and-Evidence.md), [Live checks 2026-12-15](https://github.com/santakrishnan/nvi/blob/main/ab/cj-tracking/evidence/live-checks-2026-12-15.md)
+- Raw live-check results: [Live checks 2026-12-15](https://github.com/santakrishnan/nvi/blob/main/ab/cj-tracking/evidence/live-checks-2026-12-15.md)
+
+## Appendix A. Live site checks (2026-12-15)
+
+Method: desktop browser on a US profile with all OneTrust groups granted (`1:1,2:1,3:1,4:1,SSPD_BG:1`), so consent did not block anything. Tag managers checked: GTM-58BB9B v842 and Adobe Launch library `launch-3ebf5bd3c5e3` (with its 2 rule files). Also checked: EGW GTM-MXQ3M2 v385, DCL GTM-WVS9RP v400, nationalvision.com GTM-PLG6L8 v55 and a www.discountcontacts.com landing.
+
+| # | Test | Result |
+|---|---|---|
+| T1 | Load home page; list every script and network host (50 hosts) | No CJ host. GTM-58BB9B is the only GTM container. Adobe Launch also loads. |
+| T2 | Fetch the published `gtm.js?id=GTM-58BB9B` (v842, 702 KB) and search for CJ hosts, IDs, `cjevent`, `cje`, `cjdata`, `cj.order`, `cj.sitePage`, "commission", "junction" | 0 matches (the only "affiliate" match is GA4's built-in `affiliateDomains` link setting). |
+| T3 | Same search in the 3 Adobe Launch files | 0 matches. |
+| T4 | Land on `https://www.americasbest.com/eyeglasses?cjevent=<test>&cjdata=TESTCJDATA&utm_source=cj` | Page loads (no redirect, params kept). No `cje` cookie, no storage key, no CJ request. `cjevent` and `cjdata` reach GA4 inside `page_location` on `page_view`. |
+| T5 | Land on `https://www.americasbest.com/checkout/cart/?cjevent=<test>` (Magento page) | No `cje` cookie. The test `cjevent` value is passed on in page URLs to Google Ads remarketing, Floodlight `8419184`, Zeta (`zmpID=national-vision`) and rfihub. |
+| T6 | Find the order-confirmation page | `/checkout/onepage/success/` is a **Magento (Luma) page**. Without a fresh order it redirects to `/checkout/cart/`, so a reload cannot show the page twice (helps AC5). GTM's page-path lookup table also maps it. |
+| T7 | Find which pages are EDS and which are Magento | Home, category (`/eyeglasses`) and content pages: EDS (`scripts/aem.js`). `/checkout/cart/` and `/checkout/onepage/success/`: Magento Luma with RequireJS. Both are served through **Cloudflare** on `www.americasbest.com`. |
+| T8 | Content Security Policy | No CSP header or meta tag on EDS or Magento pages, so CJ's domains don't need allow-listing today. |
+| T9 | Purchase data layer available in GTM | GTM reads a **legacy Universal Analytics** structure: `ecommerce.purchase.actionField.{id, revenue, productsTotal, discount, coupon, tax, shipping, currencyCode, insurance_status, insurance_lookup_attempted}` and `ecommerce.purchase.products`, plus a `LastOrderId` variable. Event name `purchase`. |
+| T10 | Other brands | EGW GTM-MXQ3M2 v385, DCL GTM-WVS9RP v400, NVI GTM-PLG6L8 v55: 0 CJ matches. discountcontacts.com landing with `cjevent`: no cookie, no CJ script. |
+
+What we could not test: a real order (so the actual purchase push values, item SKUs and discount fields are unverified), and server-side (httpOnly) cookies. An httpOnly `cje` would not show in `document.cookie`, but CJ requires the cookie to be readable by JavaScript, so an httpOnly one would fail CJ's requirement anyway.
+
+## Appendix B. Review of the story and CJ documents (R1 to R12)
+
+These points were raised against story 111880 and CJ's documents before the design was written. The design above already applies the changes; the IDs are kept because other documents refer to them.
+
+The story is well structured and matches CJ's model. Points to tighten before 111880 is sized:
+
+| # | Item | Why it matters | Suggested change |
+|---|---|---|---|
+| R1 | **AC1 cookie lifetime** says "at least as long as the referral period" | CJ's AB guide fixes it: **13 months** (`86400*395`), name `cje`, not httpOnly, `Domain=.americasbest.com`, `Secure`. The referral period is enforced by CJ, not the cookie. | Put CJ's exact attributes in AC1. |
+| R2 | **Who sets the cookie on AB** is an open action | AB landing pages are EDS on the CDN (no PHP/app server); Magento only serves `/checkout/*`, `/customer/*` and similar. A Magento-only cookie would miss every affiliate landing on an EDS page, which is nearly all of them. | Decide: **Cloudflare Worker (or Snippet) on `www.americasbest.com/*`** owns the cookie. |
+| R3 | AC2 "page type and referring channel are included where available" | `pageType` is mandatory in CJ's site tag, and `referringChannel` is required for Cross Channel Journey. GTM's data layer has no `page_type` on AB (it only exists in `adobeDataLayer.pageContext.pageType`; same as EGW). | Make `pageType` required, with a mapping table (implementation guide, section 2). Decide if CCJ is wanted (section 7); if yes, the site tag must fire for **all** visitors, not only CJ ones. |
+| R4 | AC3 lists "order subtotal" | CJ's `amount` must exclude tax and shipping, after discounts. GTM's current `Order Total` style variables use `revenue`; `productsTotal` may be the right base. | Kamalesh to confirm which field equals CJ `amount` and that the item sum reconciles with it. |
+| R5 | AC4 discount rule | CJ: item `discount` reduces that item; order `discount` reduces the order. Sending the same discount at both levels double-counts. | Rule: if Magento applies the discount per item, send item `discount` only and order `discount: 0`; send order-level only for cart-wide discounts that Magento does not split. |
+| R6 | Insurance-paid orders | AB's purchase push carries `insurance_status`. If vision insurance pays part of an order, is commission on the gross order or the patient-paid amount? This changes `amount`. | **Business decision** (Susie / program terms owner), before build. |
+| R7 | Eye exams | CJ was set up with one action, "Website Purchase". Exam bookings on the AB scheduler are AB's main conversion but would not be commissioned. | Confirm this is intended. A lead action would need a new `actionTrackerId` from CJ. |
+| R8 | PII and health data | CJ's tag offers `emailHash` and `userId`. AB holds prescription and insurance data. | Send **no** `emailHash`, `userId`, insurance or exam fields to CJ at launch. Revisit only with Legal/Privacy sign-off. |
+| R9 | Consent | Story is silent. CJ is an advertising/affiliate vendor; under AB's OneTrust setup that is group 4 (targeting) and, in California, the sale/share group `SSPD_BG`. | Legal decision: gate both CJ tags on group 4 and `SSPD_BG` (recommended), and decide whether the edge cookie honours an existing opt-out (section 2). Alternative: CJ's Consent Signal (`window.cj.advertiserConsentStatus`, enabled by CJ), which lets the tag load but limits what it stores. |
+| R10 | DCL CID typo in the email | The 24 Nov email shows "799755" in one heading; the subject and PDFs say **7997551**. | Use 7997551 (DCL Enterprise 1603200, Action 524833, Tag 1459572858803). |
+| R11 | `cjdata` handling | CJ needs `cjdata` accepted on landing pages for its consent logic; AB already keeps it. | No change; add to the test plan. |
+| R12 | Standard alignment | The NV standard expects a GA4-shaped `purchase` push from Commerce observers (`transaction_id`, `value`, `currency`, `coupon`, `items[item_id, price, quantity]`, plus `brand`, `page_type`). AB still pushes the UA `ecommerce.purchase.actionField` shape. | Build CJ on GTM variables that point at today's push, so that when Commerce moves to the standard push only the variables change. Log the UA-shape push as a standard gap. |
