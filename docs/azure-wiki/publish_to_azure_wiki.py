@@ -5,7 +5,8 @@ through the REST API, without cloning the wiki.
 Usage (from the docs/azure-wiki folder):
     export AZDO_PAT='<personal access token with Wiki: Read & write>'
     python3 publish_to_azure_wiki.py --dry-run   # show what would happen
-    python3 publish_to_azure_wiki.py             # publish
+    python3 publish_to_azure_wiki.py             # publish or update the pages
+    python3 publish_to_azure_wiki.py --update-attachments   # also replace changed attachments
 
 Only the Python standard library is used. The token is read from the
 environment and never printed.
@@ -66,6 +67,8 @@ def wiki_link(path):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--update-attachments", action="store_true",
+                    help="upload changed attachments again under a dated name and relink the pages")
     args = ap.parse_args()
 
     token = os.environ.get("AZDO_PAT")
@@ -97,7 +100,11 @@ def main():
         upload_name = name
         url = f"{base_url()}/attachments?name={urllib.parse.quote(upload_name)}&api-version={API}"
         status, resp, _ = request("PUT", url, token, raw, "application/octet-stream")
-        if status == 409:
+        if status not in (200, 201) and "already exists" in str(resp):
+            if not args.update_attachments:
+                attachment_paths[name] = target
+                print(f"{name} is already in the wiki, keeping it (use --update-attachments to upload a new copy)")
+                continue
             # The wiki can't overwrite an attachment, so upload the new copy under a dated name.
             stem, ext = os.path.splitext(name)
             upload_name = f"{stem}-{time.strftime('%Y%m%d-%H%M%S')}{ext}"
