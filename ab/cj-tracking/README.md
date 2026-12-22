@@ -12,4 +12,4 @@
 | CJ Universal Tag Integration for Discount Contacts 11-24-2026.pdf | CJ's DCL guide (Enterprise 1603200, Action 524833, Tag 1459572858803) |
 | RE_ Setup and Integration ... .eml | Email thread with CJ, 20 Nov to 1 Dec 2026 |
 
-Status (2026-12-15): **no CJ tracking is live on americasbest.com.** No `cje` cookie, no CJ tag, and no CJ code in GTM-58BB9B v842 or Adobe Launch. The EGW, DCL and NVI containers have none either. Paused or unpublished GTM items still need checking in the GTM UI.
+Status (2026-12-15): **no CJ tracking is live on americasbest.com.** No `cje` cookie, no CJ tag, and no CJ code in GTM-58BB9B v842 or Adobe Launch. The EGW and DCL containers have none either. Paused or unpublished GTM items still need checking in the GTM UI.

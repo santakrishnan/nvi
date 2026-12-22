@@ -12,7 +12,7 @@ Each section gives the options, our evaluation and the recommendation, then what
 
 ## 0. Summary and current state
 
-**Nothing CJ-related is live today** on americasbest.com, eyeglassworld.com, discountcontacts.com or nationalvision.com (checked 2026-12-15: no `cje` cookie, no CJ requests, no CJ code in GTM-58BB9B v842, GTM-MXQ3M2 v385, GTM-WVS9RP v400, GTM-PLG6L8 v55 or AB's Adobe Launch library). Paused or unpublished GTM items are not visible in the published container and still need a check in the GTM UI (Q1). Test results: Appendix A. Raw results: [evidence/](./evidence/live-checks-2026-12-15.md).
+**Nothing CJ-related is live today** on americasbest.com, eyeglassworld.com or discountcontacts.com (checked 2026-12-15: no `cje` cookie, no CJ requests, no CJ code in GTM-58BB9B v842, GTM-MXQ3M2 v385, GTM-WVS9RP v400 or AB's Adobe Launch library). Paused or unpublished GTM items are not visible in the published container and still need a check in the GTM UI (Q1). Test results: Appendix A. Raw results: [evidence/](./evidence/live-checks-2026-12-15.md).
 
 The design in one picture:
 
@@ -110,6 +110,8 @@ CJ requires the click ID (`cjevent`) to be stored in a **server-set HTTP cookie*
 - Remove `cjevent` and `cjdata` from the Cloudflare cache key, or every affiliate click is an origin cache miss.
 - Keep accepting `cjdata` on landing URLs (CJ's consent parameter).
 - The cookie must reach Magento checkout (same host, so it does) and be saved on the order (section 5).
+
+CDN check (2026-12-17, live): AB, DCL, EGW, Vista Optical and Military Optical all answer through Cloudflare (`server: cloudflare`, `cf-ray`) in front of Adobe's Fastly, on EDS and Magento paths alike. Zone ownership and Worker access are still open (Q2). Details: [CDN check](./evidence/live-checks-2026-12-17-cdn.md).
 
 Worker code: [implementation-guide.md](./implementation-guide.md) section 1.
 
@@ -374,7 +376,7 @@ Full test matrix: [concurrent-tracking.md](./concurrent-tracking.md) section 4.
 | # | Decision or question | Owner | Needed for |
 |---|---|---|---|
 | Q1 | Paused or unpublished CJ tags in GTM-58BB9B / GTM-WVS9RP ("older AB setup")? Remove if found | Mrinmay | Build start |
-| Q2 | Cloudflare Worker and cache-key change on AB and DCL hosts; zone owner | Atit | Sprint 7 |
+| Q2 | Cloudflare Worker and cache-key change on AB and DCL hosts (both confirmed behind Cloudflare on 2026-12-17); zone owner, plan and Worker access | Atit | Sprint 7 |
 | Q3 | Which Magento order totals give merchandise after discounts (and whether `productsTotal` is populated today) | Kamalesh | Mapper `amount` |
 | Q4 | Commission on insurance-paid orders: gross or patient-paid amount | Susie / program-terms owner | Mapper `amount` |
 | Q5 | Should exam bookings be commissioned (needs a lead action from CJ)? | Marketing | Scope |
@@ -399,7 +401,7 @@ Full test matrix: [concurrent-tracking.md](./concurrent-tracking.md) section 4.
 
 ## Appendix A. Live site checks (2026-12-15)
 
-Method: desktop browser on a US profile with all OneTrust groups granted (`1:1,2:1,3:1,4:1,SSPD_BG:1`), so consent did not block anything. Tag managers checked: GTM-58BB9B v842 and Adobe Launch library `launch-3ebf5bd3c5e3` (with its 2 rule files). Also checked: EGW GTM-MXQ3M2 v385, DCL GTM-WVS9RP v400, nationalvision.com GTM-PLG6L8 v55 and a www.discountcontacts.com landing.
+Method: desktop browser on a US profile with all OneTrust groups granted (`1:1,2:1,3:1,4:1,SSPD_BG:1`), so consent did not block anything. Tag managers checked: GTM-58BB9B v842 and Adobe Launch library `launch-3ebf5bd3c5e3` (with its 2 rule files). Also checked: EGW GTM-MXQ3M2 v385, DCL GTM-WVS9RP v400 and a www.discountcontacts.com landing.
 
 | # | Test | Result |
 |---|---|---|
@@ -412,7 +414,7 @@ Method: desktop browser on a US profile with all OneTrust groups granted (`1:1,2
 | T7 | Find which pages are EDS and which are Magento | Home, category (`/eyeglasses`) and content pages: EDS (`scripts/aem.js`). `/checkout/cart/` and `/checkout/onepage/success/`: Magento Luma with RequireJS. Both are served through **Cloudflare** on `www.americasbest.com`. |
 | T8 | Content Security Policy | No CSP header or meta tag on EDS or Magento pages, so CJ's domains don't need allow-listing today. |
 | T9 | Purchase data layer available in GTM | GTM reads a **legacy Universal Analytics** structure: `ecommerce.purchase.actionField.{id, revenue, productsTotal, discount, coupon, tax, shipping, currencyCode, insurance_status, insurance_lookup_attempted}` and `ecommerce.purchase.products`, plus a `LastOrderId` variable. Event name `purchase`. |
-| T10 | Other brands | EGW GTM-MXQ3M2 v385, DCL GTM-WVS9RP v400, NVI GTM-PLG6L8 v55: 0 CJ matches. discountcontacts.com landing with `cjevent`: no cookie, no CJ script. |
+| T10 | Other brands | EGW GTM-MXQ3M2 v385, DCL GTM-WVS9RP v400: 0 CJ matches. discountcontacts.com landing with `cjevent`: no cookie, no CJ script. |
 
 What we could not test: a real order (so the actual purchase push values, item SKUs and discount fields are unverified), and server-side (httpOnly) cookies. An httpOnly `cje` would not show in `document.cookie`, but CJ requires the cookie to be readable by JavaScript, so an httpOnly one would fail CJ's requirement anyway.
 
